@@ -8,7 +8,6 @@ if($user->uid==0)
 else{
 	jquery_ui_add('ui.tabs');
 	drupal_add_js(drupal_get_path('module', 'mymodule') . 'dataTables/media/js/jquery.dataTables.js');
-	drupal_add_js(drupal_get_path('module', 'mymodule') . 'js/jtables.js');
 	drupal_add_js(drupal_get_path('module', 'mymodule') . 'js/tabsAppSum.js');
 	drupal_set_html_head('<script type="text/javascript" src="https://www.google.com/jsapi"></script>');
 	drupal_add_css($path = 'css/datatable.css', $type = 'module', $media = 'all', $preprocess = TRUE);
@@ -119,6 +118,16 @@ else{
 			$(\"#informacion\").html(\"<p>Tenga presente que esta entrada no refleja los datos almacenados en la base de datos</p>\");           
 		}
 	</script>";
+	
+	 echo "<script>$('#tabla1').dataTable( {
+	    \"sPaginationType\": \"full_numbers\",
+        \"oLanguage\": {
+                \"sUrl\": \"js/spanish.txt\"
+            }
+        } );
+
+        </script>";
+	
 	echo "<div id=\"informacion\"></div>";
 	echo "<div id=\"verEntrada\"></div>";
 	
