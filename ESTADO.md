@@ -6,9 +6,9 @@ Actualizado el 17 de diciembre de 2026.
 
 - `main`: versión nueva (Django, MiniZinc, genético C++ corregido, Docker,
   pruebas, SonarQube y Lean). `version-2012`: el código original intacto.
-- CI en verde en `6bffc19`: `pruebas` (pytest, humo de Docker, Lean) y
+- CI en verde en `16632c8`: `pruebas` (pytest, humo de Docker, Lean) y
   `sonarqube`.
-- 196 pruebas, cobertura del 96 %. SonarQube: 0 hallazgos, puerta OK.
+- 197 pruebas, cobertura del 96 %. SonarQube: 0 hallazgos, puerta OK.
 - Imagen en Docker Hub: `cardel87/gestion-espectro`, etiquetas por commit y
   `latest`.
 - Dependabot: las 3 alertas de `grunt` en `legacy/` se descartaron como no
