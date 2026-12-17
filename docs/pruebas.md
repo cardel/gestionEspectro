@@ -31,6 +31,7 @@ DB_ENGINE=postgresql DB_NAME=espectro DB_USER=espectro DB_PASSWORD=... DB_HOST=l
 | `test_datos.py` | datos | filas por tabla tras `cargar_datos`; datos de referencia; cada asignación cuelga de un solo lugar; carga idempotente y secuencias reiniciadas; lector del volcado |
 | `test_construccion.py` | integración con la base | armado de la instancia desde la base para cada nivel geográfico (herencia de asignaciones superiores, subdivisiones, máximo en subdivisiones); actualización de la base desde una solución y vuelta a construir |
 | `test_vistas.py` | integración de la aplicación | cada pantalla con y sin sesión; generador de entradas; subir, descargar y borrar entradas; ejecución de los dos aplicativos con iteraciones; comparar salidas; acceso a datos de otro usuario; solo el administrador del espectro actualiza la base |
+| `test_ejemplos.py` | soluciones de ejemplo | `cargar_ejemplos` es idempotente y `--rehacer` recalcula solo los ejemplos; la construcción de la cota es factible y cuesta la cota en E9, E10 y E12; distintivos de error de copia en E9 y E10; la vista muestra la comparación con la tesis; la paleta de operadores no repite los colores de estado |
 | `test_admin.py` | administración | listados y detalles; no se borran operadores, servicios ni rangos; crear un rango crea sus canales |
 
 Lentas (`-m lento`): E7, E11 y E12 de la tesis con CP-SAT y 20 segundos cada una. Quedan fuera de la integración continua por tiempo.
@@ -42,6 +43,7 @@ Lentas (`-m lento`): E7, E11 y E12 de la tesis con CP-SAT y 20 segundos cada una
 | Humo del genético | `make -C genetico humo` corre el binario sobre `genetico/ejemplos/input.in` | local y `pruebas.yml` |
 | Humo de Docker | `docker compose up -d --build --wait`, respuesta 200 en `/` y `/admin/login/`, y el modelo dentro del contenedor debe dar `costT=369` en `entrada1` | job `docker` de `pruebas.yml` |
 | Instancias | `python solver/correr_instancias.py` corre cada instancia de `solver/data/` con los tres solvers y escribe [resultados.md](resultados.md) | a mano |
+| Demostraciones en Lean | `lake build` y `scripts/auditar.sh` en `verificacion/lean/cota-banda-vacia/`: sin `sorry` fuera de `Challenge.lean` y solo los axiomas `propext`, `Classical.choice` y `Quot.sound` | job `lean` de `pruebas.yml` |
 | Análisis estático | SonarQube Community con cobertura, puerta de calidad y hallazgos en el resumen del job | `sonarqube.yml` |
 
 ## Reglas

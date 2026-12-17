@@ -60,9 +60,10 @@ Requiere MiniZinc 2.10 o posterior en el `PATH`.
 .venv/bin/python -m pytest            # 196 pruebas, cobertura en coverage.xml
 .venv/bin/python -m pytest -m lento   # entradas de 480 canales de la tesis
 python solver/correr_instancias.py    # tabla de resultados por instancia y solver
+(cd verificacion/lean/cota-banda-vacia && lake build && bash scripts/auditar.sh)  # demostraciones en Lean
 ```
 
-Qué cubre cada grupo: [docs/pruebas.md](docs/pruebas.md). La integración continua (`.github/workflows/pruebas.yml`) instala MiniZinc, compila el genético, corre pytest contra PostgreSQL y levanta `docker compose` con una prueba de humo; `sonarqube.yml` analiza el código con SonarQube Community y publica la puerta de calidad y los hallazgos en el resumen del job.
+Qué cubre cada grupo: [docs/pruebas.md](docs/pruebas.md). La integración continua (`.github/workflows/pruebas.yml`) instala MiniZinc, compila el genético, corre pytest contra PostgreSQL y levanta `docker compose` con una prueba de humo; `sonarqube.yml` analiza el código con SonarQube Community y publica la puerta de calidad y los hallazgos en el resumen del job. El job `lean` compila las demostraciones de `verificacion/lean/` y falla si alguna usa `sorry` o un axioma fuera de los tres estándar.
 
 ## El modelo en palabras
 
@@ -98,6 +99,7 @@ Además se corrigieron errores del código que el documento no menciona: el gen�
 | [docs/validacion.md](docs/validacion.md) | comparación con los resultados de la tesis |
 | [docs/resultados.md](docs/resultados.md) | tabla por instancia y solver |
 | [docs/pruebas.md](docs/pruebas.md) | grupos de pruebas y cómo correrlas |
+| [verificacion/lean/cota-banda-vacia/Statement.lean](verificacion/lean/cota-banda-vacia/Statement.lean) | enunciados de la cota inferior demostrada en Lean 4 |
 | [docs/calidad.md](docs/calidad.md) | análisis de SonarQube y cómo reproducirlo |
 | [docs/trabajo-de-grado-2012.pdf](docs/trabajo-de-grado-2012.pdf) | el documento original |
 
