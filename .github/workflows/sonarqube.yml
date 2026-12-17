@@ -79,12 +79,13 @@ jobs:
 
       - name: Analisis con sonar-scanner
         run: |
-          docker run --rm --network host --user "$(id -u):$(id -g)" \
+          docker run --rm --network host --user "$(id -u):$(id -g)" -w /usr/src \
             -e SONAR_HOST_URL="$SONAR_URL" -e SONAR_TOKEN="$SONAR_TOKEN" \
             -e SONAR_USER_HOME=/usr/src/.sonar \
             -v "$GITHUB_WORKSPACE:/usr/src" \
             sonarsource/sonar-scanner-cli:latest \
-            -Dsonar.projectBaseDir=/usr/src
+            -Dsonar.projectBaseDir=/usr/src \
+            -Dsonar.working.directory=/usr/src/.scannerwork
 
       - name: Esperar el procesamiento del informe
         run: |
