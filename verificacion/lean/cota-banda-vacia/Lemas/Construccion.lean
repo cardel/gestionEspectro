@@ -66,17 +66,22 @@ theorem ini_intervalo (C a b : Nat) (hab : a < b) (hb : b ≤ C) :
   have : ∀ c, 1 ≤ c → c ≤ C →
       ini (fun c => decide (a < c ∧ c ≤ b)) c = (decide (a < c ∧ c ≤ a + 1)).toNat := by
     intro c h1 _
-    unfold ini
+    show (decide (a < c ∧ c ≤ b) && (decide (c = 1) || !decide (a < c - 1 ∧ c - 1 ≤ b))).toNat = _
     by_cases hc : c = 1
     · subst hc; by_cases ha : a = 0 <;> simp [ha] <;> omega
-    · have : decide (c = 1) = false := by simp [hc]
-      rw [this]
+    · rw [show decide (c = 1) = false from decide_eq_false hc]
       by_cases h : a < c ∧ c ≤ b
-      · by_cases h' : c = a + 1
-        · simp [h', show ¬ (a < a + 1 - 1) by omega]; omega
-        · simp [h, show a < c - 1 by omega, show c - 1 ≤ b by omega]; omega
-      · simp only [h, decide_false, Bool.false_and]
-        simp; omega
+      · rw [show decide (a < c ∧ c ≤ b) = true from decide_eq_true h]
+        by_cases h' : c = a + 1
+        · rw [show decide (a < c - 1 ∧ c - 1 ≤ b) = false from decide_eq_false (by omega),
+            show decide (a < c ∧ c ≤ a + 1) = true from decide_eq_true (by omega)]
+          rfl
+        · rw [show decide (a < c - 1 ∧ c - 1 ≤ b) = true from decide_eq_true (by omega),
+            show decide (a < c ∧ c ≤ a + 1) = false from decide_eq_false (by omega)]
+          rfl
+      · rw [show decide (a < c ∧ c ≤ b) = false from decide_eq_false h,
+          show decide (a < c ∧ c ≤ a + 1) = false from decide_eq_false (by omega)]
+        rfl
   rw [suma_congr this, suma_intervalo C a (a + 1) (by omega) (by omega)]; omega
 
 section
@@ -88,8 +93,7 @@ theorem cabe (hn : 2 ≤ n) (hC : suma n k + n ≤ C) : pre k (n - 1) + k n + 1 
   simp only [Nat.add_sub_cancel]
   rw [suma_succ] at hC; omega
 
-theorem lejos (hn : 2 ≤ n) (hk : ∀ o, 1 ≤ o → o ≤ n → 1 ≤ k o ∧ k o ≤ tope)
-    (hC : suma n k + n ≤ C) {o p c c' : Nat} (ho : 1 ≤ o) (hop : o < p) (hp : p ≤ n)
+theorem lejos (hn : 2 ≤ n) (hC : suma n k + n ≤ C) {o p c c' : Nat} (ho : 1 ≤ o) (hop : o < p) (hp : p ≤ n)
     (h1 : cadenas C n k o c = true) (h2 : cadenas C n k p c' = true) : c + 2 ≤ c' := by
   have hcabe := cabe hn hC
   have hpo := pre_succ' k ho
@@ -123,8 +127,8 @@ theorem cadenas_factible (hn : 2 ≤ n) (hk : ∀ o, 1 ≤ o → o ≤ n → 1 �
       cadenas C n k o c = true → cadenas C n k p c' = true → c + 2 ≤ c' ∨ c' + 2 ≤ c := by
     intro o p c c' h1 h2 h3 h4 hne ho hp
     rcases Nat.lt_or_gt_of_ne hne with h | h
-    · exact Or.inl (lejos hn hk hC h1 h h4 ho hp)
-    · exact Or.inr (lejos hn hk hC h3 h h2 hp ho)
+    · exact Or.inl (lejos hn hC h1 h h4 ho hp)
+    · exact Or.inr (lejos hn hC h3 h h2 hp ho)
   refine ⟨?_, ?_, ?_, hex, ?_, ?_⟩
   · intro c _ _
     apply suma_le_one
@@ -180,12 +184,12 @@ theorem cadenas_costo (hn : 2 ≤ n) (hk : ∀ o, 1 ≤ o → o ≤ n → 1 ≤ 
     rw [suma_congr (g := fun _ => 1) this, suma_const]; omega
   -- los extremos están ocupados
   have hx1 : ocupado n (cadenas C n k) 1 = true := by
-    apply (ocupado_iff n _ 1).mpr
+    apply (ocupado_iff n (cadenas C n k) 1).mpr
     refine ⟨1, Nat.le_refl _, by omega, ?_⟩
     have := (hk 1 (Nat.le_refl _) (by omega)).1
     simp [cadenas, show 1 < n by omega, pre]; omega
   have hxC : ocupado n (cadenas C n k) C = true := by
-    apply (ocupado_iff n _ C).mpr
+    apply (ocupado_iff n (cadenas C n k) C).mpr
     refine ⟨n, by omega, Nat.le_refl _, ?_⟩
     simp [cadenas]; omega
   -- el hueco P .. C - k n está libre
@@ -193,7 +197,7 @@ theorem cadenas_costo (hn : 2 ≤ n) (hk : ∀ o, 1 ≤ o → o ≤ n → 1 ≤ 
     intro c h1 h2
     cases hx : ocupado n (cadenas C n k) c
     · rfl
-    · obtain ⟨o, o1, o2, ho⟩ := (ocupado_iff n _ c).mp hx
+    · obtain ⟨o, o1, o2, ho⟩ := (ocupado_iff n (cadenas C n k) c).mp hx
       by_cases hon : o < n
       · simp only [cadenas, hon, if_true, decide_eq_true_eq] at ho
         have := pre_mono k (show o ≤ n - 1 by omega)
@@ -214,14 +218,15 @@ theorem cadenas_costo (hn : 2 ≤ n) (hk : ∀ o, 1 ≤ o → o ≤ n → 1 ≤ 
         (decide (pre k (n - 1) - 1 < c ∧ c ≤ C - k n)).toNat := by
       intro c h1 h2
       by_cases hin : pre k (n - 1) - 1 < c ∧ c ≤ C - k n
-      · simp only [hin, decide_true]; unfold conLibre; cases (_ : Bool) <;> decide
-      · simp only [hin, decide_false]
+      · rw [show decide (pre k (n - 1) - 1 < c ∧ c ≤ C - k n) = true from decide_eq_true hin]
+        exact Bool.toNat_le _
+      · rw [show decide (pre k (n - 1) - 1 < c ∧ c ≤ C - k n) = false from decide_eq_false hin]
         unfold conLibre
         cases hx : ocupado n (cadenas C n k) c
         · -- c libre fuera del hueco: c < P y es un separador
           have hcn : c ≤ C - k n := by
             apply Classical.byContradiction; intro hh
-            have := (ocupado_iff n _ c).mpr ⟨n, by omega, Nat.le_refl _, by simp [cadenas]; omega⟩
+            have := (ocupado_iff n (cadenas C n k) c).mpr ⟨n, by omega, Nat.le_refl _, by simp [cadenas]; omega⟩
             rw [hx] at this; exact absurd this (by decide)
           have hcP : c < pre k (n - 1) := by omega
           obtain ⟨o, o1, o2, ho1, ho2⟩ := ubicar k (n - 1) c h1 (by omega)
@@ -229,7 +234,7 @@ theorem cadenas_costo (hn : 2 ≤ n) (hk : ∀ o, 1 ≤ o → o ≤ n → 1 ≤ 
           have hko := (hk o o1 (by omega)).1
           have hc : c = pre k o := by
             apply Classical.byContradiction; intro hne
-            have := (ocupado_iff n _ c).mpr ⟨o, o1, by omega, by
+            have := (ocupado_iff n (cadenas C n k) c).mpr ⟨o, o1, by omega, by
               simp [cadenas, show o < n by omega]; omega⟩
             rw [hx] at this; exact absurd this (by decide)
           have ho' : o + 1 ≤ n - 1 := by
@@ -237,10 +242,10 @@ theorem cadenas_costo (hn : 2 ≤ n) (hk : ∀ o, 1 ≤ o → o ≤ n → 1 ≤ 
             have := pre_mono k (show n - 1 ≤ o by omega); omega
           have hko1 := (hk (o + 1) (by omega) (by omega)).1
           have hizq : ocupado n (cadenas C n k) (c - 1) = true :=
-            (ocupado_iff n _ _).mpr ⟨o, o1, by omega, by
+            (ocupado_iff n (cadenas C n k) _).mpr ⟨o, o1, by omega, by
               simp [cadenas, show o < n by omega]; omega⟩
           have hder : ocupado n (cadenas C n k) (c + 1) = true :=
-            (ocupado_iff n _ _).mpr ⟨o + 1, by omega, by omega, by
+            (ocupado_iff n (cadenas C n k) _).mpr ⟨o + 1, by omega, by omega, by
               simp [cadenas, show o + 1 < n by omega]; omega⟩
           simp [hizq, hder]
         · simp

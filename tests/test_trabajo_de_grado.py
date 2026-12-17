@@ -43,7 +43,8 @@ E12 = (480, [8, 4, 1, 3, 2, 10, 8, 7, 4, 1, 3, 8, 8, 8, 4, 6, 2, 8, 9, 10])
 
 
 def cota_banda_vacia(requerimientos: list[int]) -> int:
-    """Cota inferior de CostT con pesos de 33, banda sin asignacion, R = 1, Sep = 1 y n >= 2 solicitantes.
+    """Cota inferior de CostT con pesos de 33, banda sin asignacion, R = 1, Sep = 1, n >= 2 solicitantes
+    y C >= suma(k) + n canales (con C = suma(k) + n - 1 falla; demostrado en verificacion/lean).
 
     Cost1 >= n porque cada operador ocupa al menos un bloque y solo uno puede empezar en el canal 1.
     Cost2 >= suma(k) + n - 2: fuera del mayor bloque libre quedan al menos n - 2 canales libres que

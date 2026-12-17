@@ -17,7 +17,7 @@ tesis y cambia todo lo que los rodea. El código original queda en la rama
 | Algoritmo genético | C++ con errores de indexado y de cruce | El mismo C++ corregido, con Makefile y envoltura en Python |
 | Despliegue | Manual | `docker compose up` con servicios `db` y `web` |
 | Pruebas | Ninguna | 182 pruebas con pytest, cobertura del 96 % |
-| Integración continua | Ninguna | GitHub Actions: pruebas, humo de Docker y SonarQube |
+| Integración continua | Ninguna | GitHub Actions: pruebas, humo de Docker, SonarQube y Lean |
 
 ## El modelo sigue a la tesis
 
@@ -42,9 +42,11 @@ como pruebas de regresión. Lo que se encontró:
 - F1, F2 y F3 coinciden con las tablas 9.29 a 9.31.
 - E2, E7, E8, E9 y E12 dan costos menores que los reportados (E2: 1221 frente
   a 1650), con asignaciones que cumplen todas las restricciones del modelo.
-- Para banda vacía hay una cota inferior de costo, $33(\sum_i k_i + 3n - 2)$, y
-  una construcción que la alcanza. Con ella E2 y E7 a E12 quedan certificados
-  como óptimos.
+- Para banda vacía con al menos $\sum_i k_i + n$ canales hay una cota inferior
+  de costo, $33(\sum_i k_i + 3n - 2)$, y una construcción que la alcanza. Con ella
+  E2 y E7 a E12 quedan certificados como óptimos. La cota está demostrada en
+  Lean 4 (`verificacion/lean/`), y la demostración mostró que sin la condición
+  sobre el número de canales la cota es falsa.
 - Las tablas 9.14 (E9) y 9.15 (E10) repiten fila por fila la 9.16 (E11). El
   2508 que la tesis da para E10 está por debajo de su cota, 2838, y no puede
   ser su costo; 2508 es el de E11. La prueba de E10 queda como fallo esperado

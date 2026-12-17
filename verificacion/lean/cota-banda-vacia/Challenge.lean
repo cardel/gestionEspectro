@@ -1,12 +1,21 @@
 import Statement
 
-/-! The theorems of Solution.lean with `sorry` for their proofs, for the tool
-Comparator. Imports Statement.lean alone; nothing imports this file. The only
-`sorry` of the project live here. -/
+/-! Los teoremas de `Solution.lean` con `sorry` en lugar de la demostración,
+para la herramienta Comparator. Importa solo `Statement.lean`; nada importa
+este archivo. Los únicos `sorry` del proyecto están aquí. -/
 
 namespace Solution
 
-theorem killMonotone : Statement.KillMonotone := by
+theorem cota_documento_falsa : ¬ Statement.CotaComoEnDocumento := by
+  sorry
+
+theorem cota_inferior : Statement.CotaInferior := by
+  sorry
+
+theorem cota_alcanzable : Statement.CotaAlcanzable := by
+  sorry
+
+theorem e10_2508_imposible : Statement.E10Imposible := by
   sorry
 
 end Solution

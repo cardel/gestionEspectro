@@ -27,7 +27,7 @@ Las cotas de E2, F1 iteración 2, F2, F3 y E7 a E12 se escriben como "no peor qu
 
 ## Cota inferior para banda vacía
 
-Para las entradas sin asignación previa ($CP = BI = CI = CR = 0$), con $R = 1$, $Sep = 1$, $n \ge 2$ solicitantes de $k_1, \dots, k_n$ canales y los tres pesos iguales a 33:
+Para las entradas sin asignación previa ($CP = BI = CI = CR = 0$), con $R = 1$, $Sep = 1$, $n \ge 2$ solicitantes de $k_1, \dots, k_n$ canales, los tres pesos iguales a 33 y una banda de $C \ge \sum_i k_i + n$ canales:
 
 $$Cost_T \ge 33 \left( \sum_{i=1}^{n} k_i + 3n - 2 \right)$$
 
@@ -35,7 +35,7 @@ $$Cost_T \ge 33 \left( \sum_{i=1}^{n} k_i + 3n - 2 \right)$$
 - $Cost_2 \ge \sum k_i + n - 2$: el mayor bloque libre parte la banda en un lado izquierdo y uno derecho; si en ellos hay $a$ y $b$ operadores distintos, con $a + b \ge n$, (4.7) exige al menos $(a - 1) + (b - 1)$ canales libres entre bloques de operadores distintos, todos fuera del mayor bloque libre.
 - $Cost_3 \ge n$: cada uno de esos canales de separación queda junto a un bloque y está marcado, y cada lado no vacío aporta además el canal que lo separa del mayor bloque libre: $(a - 1) + 1 + (b - 1) + 1 \ge n$; con un solo lado, $(n - 1) + 1$.
 
-La cota se alcanza: dos cadenas de bloques separadas por un canal, una desde el canal 1 y otra desde el canal $C$, cumplen todas las restricciones y cuestan exactamente eso (`test_cota_inferior_se_alcanza`, para E1, E2 y E7 a E12). Así se certifica el óptimo de E2 (1221), E7 (660), E8 (1386), E9 (2112), E10 (2838), E11 (2508) y E12 (5676) aunque el solver no agote la búsqueda en el tiempo dado. Este argumento es a mano; ningún solver lo probó: CP-SAT no decide en 300 s si E10 admite $Cost_T \le 2508$.
+La cota se alcanza: dos cadenas de bloques separadas por un canal, una desde el canal 1 y otra desde el canal $C$, cumplen todas las restricciones y cuestan exactamente eso (`test_cota_inferior_se_alcanza`, para E1, E2 y E7 a E12). Así se certifica el óptimo de E2 (1221), E7 (660), E8 (1386), E9 (2112), E10 (2838), E11 (2508) y E12 (5676) aunque el solver no agote la búsqueda en el tiempo dado. La condición sobre $C$ hace falta: con $C = \sum_i k_i + n - 1$ la cota falla (con $C = 3$ y dos operadores de un canal en los canales 1 y 3, el costo es 165 y la cota daría 198), porque el paso $Cost_3 \ge n$ cuenta dos veces el único canal libre. Todas las instancias que la usan la cumplen de sobra (53 canales frente a 33 como máximo en E1 y E2; 480 frente a 134 en E7 a E12). El argumento corregido está demostrado en Lean; ver la sección *Verificación formal*. CP-SAT, en cambio, no decide en 300 s si E10 admite $Cost_T \le 2508$.
 
 ## Diferencias y su explicación
 
@@ -62,4 +62,33 @@ La tesis manda cuando el código de 2012 dice otra cosa. Las diferencias encontr
 
 ## Verificación formal
 
-<!-- Sección reservada para la verificación en Lean que agrega la sesión principal. -->
+La cota de la sección anterior se comprobó en Lean 4 en [`verificacion/lean/cota-banda-vacia/`](../verificacion/lean/cota-banda-vacia/). Las definiciones y los enunciados están en `Statement.lean`, las demostraciones en `Solution.lean` y en `Lemas/`.
+
+**Hallazgo: la cota, en su primera versión sin condición sobre $C$, es falsa.** Falla cuando la banda queda llena sin holgura, $C = \sum k_i + n - 1$. Contraejemplo con $C = 3$ y dos operadores de un canal, en los canales 1 y 3: $Cost_1 = 2$, $Cost_2 = 2$, $Cost_3 = 1$, así que $Cost_T = 165$, por debajo de la cota de 198. El paso que falla es el de $Cost_3$. Ahí el mayor bloque libre es el canal 2, que es a la vez el canal que separa el lado izquierdo del bloque libre y el que separa el derecho, y se cuenta dos veces. MiniZinc con `optimizar.mzn` da el mismo óptimo, 165, y también lo confirma en $C = 5$ con tres operadores de un canal (297 contra 330) y en $C = 7$ con $k = (2, 2, 1)$ (363 contra 396). Una búsqueda exhaustiva con $C \le 8$, $n \le 3$ y $k_i \le 3$ encontró 26 contraejemplos, todos con $C = \sum k_i + n - 1$; con un canal más la cota siempre se cumplió y, para $n \ge 2$, se alcanzó.
+
+Con la hipótesis $C \ge \sum k_i + n$ la cota vale desde $n \ge 1$ y se alcanza desde $n \ge 2$. Todas las entradas donde se usa la cumplen: E1 y E2 tienen 53 canales para a lo sumo 33, y E7 a E12 tienen 480 para a lo sumo 134. Los óptimos certificados en la sección anterior (E2, E7 a E12) siguen certificados; lo que cambia es el enunciado general, que necesita esa hipótesis.
+
+| Enunciado del documento | Nombre en Lean | Demostrado | En qué difiere |
+|---|---|---|---|
+| $Cost_T \ge 33(\sum k_i + 3n - 2)$ con $n \ge 2$, sin condición sobre $C$ | `Solution.cota_documento_falsa` | sí, su negación | se agrega $k_i \ge 1$, que el documento da por supuesto; el contraejemplo lo cumple |
+| la misma cota | `Solution.cota_inferior` | sí | hipótesis $C \ge \sum k_i + n$ y $k_i \ge 1$; vale desde $n \ge 1$ |
+| la cota se alcanza con dos cadenas | `Solution.cota_alcanzable` | sí | pide $n \ge 2$, $1 \le k_i \le Tope$ y $C \ge \sum k_i + n$; la cadena derecha tiene solo el operador $n$, mientras que `_cadenas` de las pruebas reparte los operadores por mitades; el costo es el mismo |
+| E10: 2508 es imposible, la cota es 2838 | `Solution.e10_2508_imposible` | sí | prueba también que alguna asignación de E10 cuesta 2838, así que 2838 es el óptimo |
+
+La abstracción fija lo que el documento supone: banda vacía ($CP = BI = CI = CR = 0$, $AP = 0$), todos los operadores son solicitantes nuevos, $R = 1$, $Sep = 1$ y los tres pesos en 33. Con esos datos (4.1), (4.2) y (4.4) no restringen nada y se omiten. Se conservan (4.3), (4.5), (4.7), (4.8), las dos restricciones implícitas y los costos (4.9) a (4.12) tal como están en `solver/asignacion.mzn`, con $Cost_1$ calculado desde $CAO$ y la división entera, $Cost_2$ desde $CLM$ y $Cost_3$ desde $CAI$; cada definición cita su línea. Como en el modelo, no se exige que los canales de un operador sean contiguos.
+
+Dos comprobaciones de que la abstracción calcula lo mismo que el modelo, hechas fuera de Lean: en 40 asignaciones factibles al azar ($C$ entre 4 y 14, hasta 4 operadores), el `costoT` de Lean, el `costT` de MiniZinc con la asignación fijada y un recálculo en Python coinciden en las 40. En cuatro instancias pequeñas, el número de asignaciones factibles que enumera MiniZinc es el mismo que da la definición de factibilidad escrita en Python, que es la que se trasladó a `Factible`.
+
+Versiones: Lean 4.33.1 (`lean-toolchain`), elan 4.4.0, sin Mathlib ni otras dependencias (`lake-manifest.json` sin paquetes).
+
+Resultado de los checks, el 16 de diciembre de 2026:
+
+- `lake build` termina sin errores; los únicos avisos de `sorry` vienen de `Challenge.lean`.
+- No hay `sorry` fuera de `Challenge.lean`, ni `axiom`, `unsafe`, `implemented_by` o `native_decide`.
+- `lake env lean scripts/PrintAxioms.lean`: `cota_documento_falsa` usa `propext` y `Quot.sound`; los otros tres, `propext`, `Classical.choice` y `Quot.sound`.
+- Prueba negativa: con `cota_inferior` reemplazada por `sorry`, `lake build` sigue pasando y la auditoría nombra `sorryAx` y falla. Por eso lo que cuenta es la auditoría y no la compilación.
+- El comparador de la skill (segundo núcleo, nanoda) no se corrió.
+
+Para repetirlo: `cd verificacion/lean/cota-banda-vacia && lake build && bash scripts/auditar.sh`. El job `lean` de `.github/workflows/pruebas.yml` hace lo mismo en cada envío.
+
+Lean garantiza que cada teorema se sigue de las definiciones de `Statement.lean`; no garantiza que esas definiciones digan lo mismo que el trabajo de grado y `solver/asignacion.mzn`. Esa lectura la hace una persona, con `Statement.lean` al lado del capítulo 4 y del modelo, y está pendiente: la hace Carlos.
