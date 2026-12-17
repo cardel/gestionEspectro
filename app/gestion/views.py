@@ -285,6 +285,7 @@ def salida(request, pk: int):
         "indice": indice,
         "canales": list(range(1, inst.canales + 1)),
         "puede_actualizar": es_administrador(request.user) and not obj.ejemplo,
+        "ligada": construccion.ligada_a_la_base(inst),
         "tipo_lugar": TIPOS_LUGAR.get(inst.tipo_lugar, "?"),
         "franja": franjas.franja(inst, elegida["asignacion"]) if elegida else None,
         "instancia": inst,

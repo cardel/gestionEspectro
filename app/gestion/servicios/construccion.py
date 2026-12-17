@@ -160,6 +160,19 @@ ESPECIALIZACION = {
 }
 
 
+SIN_RANGO = (
+    "La entrada no corresponde a un rango de la base (por ejemplo, una instancia de la tesis), "
+    "así que su solución no se puede llevar a la base."
+)
+
+
+def ligada_a_la_base(instancia: Instancia) -> bool:
+    """Indica si la instancia salió de un rango y un lugar que existen en la base."""
+    return RangoFrecuencia.objects.filter(pk=instancia.rango).exists() and Geografia().existe(
+        (instancia.tipo_lugar, instancia.id_lugar)
+    )
+
+
 @transaction.atomic
 def aplicar_solucion(instancia: Instancia, asignacion: dict[str, list[int]]) -> int:
     """Actualiza la base con una solución (seccion 8 del documento).
@@ -167,7 +180,9 @@ def aplicar_solucion(instancia: Instancia, asignacion: dict[str, list[int]]) -> 
     Borra la asignación del rango en el lugar de trabajo e inserta la nueva,
     descartando los canales que ya cubre un nivel superior. Devuelve cuantas filas inserto.
     """
-    rango = RangoFrecuencia.objects.select_for_update().get(pk=instancia.rango)
+    rango = RangoFrecuencia.objects.select_for_update().filter(pk=instancia.rango).first()
+    if rango is None:
+        raise ErrorConstruccion(SIN_RANGO)
     canales = list(Canal.objects.filter(rango=rango).order_by("numero"))
     if len(canales) != instancia.canales:
         raise ErrorConstruccion("La solución no corresponde al número de canales del rango")

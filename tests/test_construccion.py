@@ -101,6 +101,10 @@ def test_aplicar_con_errores():
     inst.canales = 9
     with pytest.raises(construccion.ErrorConstruccion):
         construccion.aplicar_solucion(inst, {})
+    inst.rango = 0
+    assert not construccion.ligada_a_la_base(inst)
+    with pytest.raises(construccion.ErrorConstruccion, match="rango de la base"):
+        construccion.aplicar_solucion(inst, {})
 
 
 def test_aplicar_en_cada_nivel():

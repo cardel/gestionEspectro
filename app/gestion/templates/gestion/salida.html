@@ -43,11 +43,13 @@
 <div class="card mb-3"><div class="card-body">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
     <h2 class="h6 mb-0">Solución {{ indice }}: asignación de canales del rango {{ r.cabecera.frequencyRank }}</h2>
-    {% if puede_actualizar %}
+    {% if puede_actualizar and ligada %}
     <form method="post" action="{% url 'gestion:actualizar_base' salida.pk %}">{% csrf_token %}
       <input type="hidden" name="solucion" value="{{ indice }}">
       <button class="btn btn-sm btn-danger" type="submit">Actualizar la base con esta solución</button>
     </form>
+    {% elif puede_actualizar %}
+    <span class="small text-secondary">Esta entrada no sale de un rango de la base; la solución se consulta, no se aplica.</span>
     {% endif %}
   </div>
   <div class="mt-3">{% include "gestion/_franja.html" %}</div>

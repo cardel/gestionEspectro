@@ -236,7 +236,7 @@ def test_administrador_actualiza_base(client, administrador):
     assert es_administrador(administrador)
     ejecucion = _ejecutar(client, entrada)
     pagina = client.get(reverse("gestion:salida", args=[ejecucion.pk]))
-    assert pagina.context["puede_actualizar"]
+    assert pagina.context["puede_actualizar"] and pagina.context["ligada"]
     url = reverse("gestion:actualizar_base", args=[ejecucion.pk])
     client.post(url, {"solucion": 0})
     assert m.AsignacionDepartamental.objects.filter(lugar_id=13, asignacion__canal__rango=rango).count() == 3
@@ -252,3 +252,17 @@ def test_administrador_rechaza_solucion_con_violaciones(client, administrador, e
     )
     client.post(reverse("gestion:actualizar_base", args=[ejecucion.pk]), {"solucion": 0})
     assert m.Asignacion.objects.count() == 89
+
+
+def test_administrador_con_entrada_sin_rango_en_la_base(client, administrador, entrada1):
+    datos = entrada1.a_dict() | {"rango": 0, "banda": 0, "tipo_lugar": 0, "id_lugar": 0}
+    entrada = m.EntradaXML.objects.create(usuario=administrador, nombre="tesis", datos=datos)
+    ejecucion = _ejecutar(client, entrada)
+    pagina = client.get(reverse("gestion:salida", args=[ejecucion.pk]))
+    assert pagina.status_code == 200 and not pagina.context["ligada"]
+    assert "se consulta, no se aplica" in pagina.content.decode()
+    antes = m.Asignacion.objects.count()
+    respuesta = client.post(reverse("gestion:actualizar_base", args=[ejecucion.pk]), {"solucion": 0}, follow=True)
+    assert respuesta.status_code == 200
+    assert "no corresponde a un rango de la base" in respuesta.content.decode()
+    assert m.Asignacion.objects.count() == antes
