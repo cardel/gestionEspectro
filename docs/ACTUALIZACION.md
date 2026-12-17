@@ -16,8 +16,16 @@ tesis y cambia todo lo que los rodea. El código original queda en la rama
 | Motor de restricciones | Oz/Mozart 1.4 (`Restricciones.oz`, `Distribuidores.oz`) | MiniZinc (`solver/asignacion.mzn`), con Gecode, Chuffed y OR-Tools CP-SAT |
 | Algoritmo genético | C++ con errores de indexado y de cruce | El mismo C++ corregido, con Makefile y envoltura en Python |
 | Despliegue | Manual | `docker compose up` con servicios `db` y `web` |
-| Pruebas | Ninguna | 182 pruebas con pytest, cobertura del 96 % |
+| Pruebas | Ninguna | 196 pruebas con pytest, cobertura del 96 % |
 | Integración continua | Ninguna | GitHub Actions: pruebas, humo de Docker, SonarQube y Lean |
+
+## Ejemplos incluidos
+
+La aplicación trae como ejemplos las 16 corridas de `solver/data` (entrada1 y las
+de la tabla 9.1) más una del genético sobre entrada1. Las calcula, con CP-SAT, el comando
+`cargar_ejemplos` al primer arranque, sin usuario dueño, así que las ve cualquiera
+que inicie sesión. Cada una guarda la tabla de la tesis que reproduce y su costo
+para compararlo con el obtenido. Se desactivan con `CARGAR_EJEMPLOS=0`.
 
 ## El modelo sigue a la tesis
 

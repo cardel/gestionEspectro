@@ -1,5 +1,6 @@
 from django import forms
 from django.conf import settings
+from django.db.models import Q
 
 from .models import BandaFrecuencia, Departamento, DivisionTerritorial, EntradaXML, Municipio, Operador, RangoFrecuencia
 from .servicios.instancia import (
@@ -114,7 +115,7 @@ class ParametrosComunesForm(Estilo, forms.Form):
 
     def __init__(self, *args, usuario=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["entrada"].queryset = EntradaXML.objects.filter(usuario=usuario)
+        self.fields["entrada"].queryset = EntradaXML.objects.filter(Q(usuario=usuario) | Q(ejemplo=True))
 
 
 class RestriccionesForm(ParametrosComunesForm):

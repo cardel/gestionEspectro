@@ -164,13 +164,13 @@ class AsignacionAdmin(admin.ModelAdmin):
 
 @admin.register(m.EntradaXML)
 class EntradaXMLAdmin(admin.ModelAdmin):
-    list_display = ("nombre", "usuario", "creada")
-    list_filter = ("usuario",)
+    list_display = ("nombre", "usuario", "ejemplo", "creada")
+    list_filter = ("ejemplo", "usuario")
     readonly_fields = ("datos",)
 
 
 @admin.register(m.Ejecucion)
 class EjecucionAdmin(admin.ModelAdmin):
-    list_display = ("nombre", "iteracion", "aplicativo", "usuario", "creada")
-    list_filter = ("aplicativo", "usuario")
+    list_display = ("nombre", "iteracion", "aplicativo", "usuario", "ejemplo", "creada")
+    list_filter = ("aplicativo", "ejemplo", "usuario")
     readonly_fields = ("instancia", "parametros", "resultado", "error")

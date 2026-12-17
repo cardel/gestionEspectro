@@ -244,9 +244,10 @@ class AsignacionMunicipal(models.Model):
 class EntradaXML(models.Model):
     """Entrada del modelo guardada por un usuario (Gestión de entradas XML)."""
 
-    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="entradas")
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="entradas", null=True, blank=True)
     nombre = models.CharField(max_length=120)
     datos = models.JSONField()
+    ejemplo = models.BooleanField(default=False, help_text="Entrada de ejemplo del trabajo de grado, visible para todos los usuarios.")
     creada = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -269,7 +270,7 @@ class Ejecucion(models.Model):
     GENETICO = "genetico"
     APLICATIVOS = [(RESTRICCIONES, "Programación por restricciones"), (GENETICO, "Algoritmo genético")]
 
-    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ejecuciones")
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ejecuciones", null=True, blank=True)
     entrada = models.ForeignKey(EntradaXML, on_delete=models.SET_NULL, null=True, blank=True, related_name="ejecuciones")
     nombre = models.CharField(max_length=120)
     aplicativo = models.CharField(max_length=20, choices=APLICATIVOS)
@@ -278,6 +279,11 @@ class Ejecucion(models.Model):
     parametros = models.JSONField()
     resultado = models.JSONField(null=True, blank=True)
     error = models.TextField(blank=True)
+    ejemplo = models.BooleanField(default=False, help_text="Solución de ejemplo del trabajo de grado, visible para todos los usuarios.")
+    referencia_tesis = models.JSONField(
+        default=dict, blank=True,
+        help_text="Tabla de la tesis que reproduce, costo reportado y nota (solo en ejemplos).",
+    )
     creada = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -301,3 +307,28 @@ class Ejecucion(models.Model):
 
     def estrategia_nombre(self) -> str:
         return ESTRATEGIAS.get(self.parametros.get("estrategia"), "")
+
+    def comparacion(self) -> dict | None:
+        """Costo de la tesis frente al obtenido, para los ejemplos con referencia."""
+        ref = self.referencia_tesis or {}
+        if not ref:
+            return None
+        obtenido = self.mejor["costos"]["total"] if self.mejor else None
+        tesis = ref.get("costo_tesis")
+        if ref.get("sin_soluciones"):
+            veredicto = "coincide" if obtenido is None else "difiere"
+        elif ref.get("cifra_dudosa"):
+            veredicto = "dudosa"
+        elif tesis is None or obtenido is None:
+            veredicto = ""
+        elif obtenido == tesis:
+            veredicto = "coincide"
+        elif obtenido < tesis:
+            veredicto = "mejora"
+        else:
+            veredicto = "peor"
+        dif = obtenido - tesis if obtenido is not None and tesis is not None else None
+        return {**ref, "obtenido": obtenido, "veredicto": veredicto, "dif": f"{dif:+d}" if dif is not None else "",
+                "optimo_obtenido": bool((self.resultado or {}).get("optima")),
+                "por_cota": bool((self.resultado or {}).get("optima_por_cota")),
+                "por_construccion": bool((self.resultado or {}).get("construccion"))}

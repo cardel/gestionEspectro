@@ -19,3 +19,10 @@ body { background: #f5f7fa; }
 .matriz td.si { color: #fff; }
 .tabla-desplazable { overflow-x: auto; }
 .lugar-oculto { display: none; }
+.tarjeta-ejemplo { transition: box-shadow .15s, transform .15s; }
+.tarjeta-ejemplo:hover { box-shadow: 0 .4rem 1rem rgba(0,0,0,.15); transform: translateY(-2px); }
+@media (max-width: 575.98px) { .franja .canal { height: 36px; } }
+@media (max-width: 575.98px) {
+  .franja .canal { flex: 1 1 0; min-width: 3px; }
+  .franja { overflow-x: hidden; }
+}

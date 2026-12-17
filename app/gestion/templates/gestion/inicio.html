@@ -17,6 +17,18 @@
   <div class="col-6 col-lg-3"><div class="card text-center"><div class="card-body"><div class="fs-3 fw-semibold">{{ total_salidas }}</div><div class="text-secondary">salidas suyas</div></div></div></div>
 </div>
 {% endif %}
+{% if user.is_authenticated and ejemplos %}
+<section class="mb-4" id="ejemplos">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div><h2 class="h4 mb-0">Soluciones de ejemplo del trabajo de grado</h2>
+    <p class="text-secondary mb-0">Cada tarjeta reproduce una tabla del capítulo 9. Abra una para ver la franja de canales, los tres costos y la comparación.</p></div>
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'gestion:salidas' %}?ver=ejemplos">Verlos en lista</a>
+  </div>
+  <div class="row g-3">
+  {% for e in ejemplos %}{% with cmp=e.cmp %}{% include "gestion/_tarjeta_ejemplo.html" %}{% endwith %}{% endfor %}
+  </div>
+</section>
+{% endif %}
 <div class="row g-3">
   <div class="col-md-6 col-lg-3"><div class="card h-100 tarjeta-paso"><div class="card-body">
     <h2 class="h5">1. Datos</h2><p>Consulte la asignación por zona geográfica, banda u operador.</p>

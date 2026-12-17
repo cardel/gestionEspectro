@@ -36,6 +36,8 @@ docker compose up -d --build
 
 El contenedor `web` espera a PostgreSQL, aplica migraciones, crea los roles, carga `datos/dump.sql` si la base está vacía, y sirve en `http://localhost:8000` (puerto en `WEB_PORT`). Si `.env` trae `DJANGO_SUPERUSER_USERNAME` y `DJANGO_SUPERUSER_PASSWORD`, crea ese superusuario. Para bajarlo y borrar los datos: `docker compose down -v`.
 
+Al primer arranque, en segundo plano, `cargar_ejemplos` resuelve las instancias de `solver/data` (entrada1 y las de la tabla 9.1) con OR-Tools CP-SAT, 20 s por instancia, y corre el genético sobre entrada1. Quedan como ejemplos visibles para todos en la página principal y en Salidas, con la tabla del capítulo 9 que reproducen y el costo de la tesis frente al obtenido. `CARGAR_EJEMPLOS=0` en `.env` lo desactiva; `python manage.py cargar_ejemplos --rehacer` los vuelve a calcular.
+
 La imagen parte de `minizinc/minizinc:2.10.0-noble`, que trae Gecode, Chuffed y OR-Tools CP-SAT.
 
 ## Desarrollo local
@@ -55,7 +57,7 @@ Requiere MiniZinc 2.10 o posterior en el `PATH`.
 ## Pruebas
 
 ```bash
-.venv/bin/python -m pytest            # 182 pruebas, cobertura en coverage.xml
+.venv/bin/python -m pytest            # 196 pruebas, cobertura en coverage.xml
 .venv/bin/python -m pytest -m lento   # entradas de 480 canales de la tesis
 python solver/correr_instancias.py    # tabla de resultados por instancia y solver
 ```

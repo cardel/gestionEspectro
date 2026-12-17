@@ -2,9 +2,10 @@
 {% block titulo %}Salida {{ salida.nombre }}{% endblock %}
 {% block contenido %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h1 class="h3 mb-0">Salida {{ salida.nombre }} <small class="text-secondary">iteración {{ salida.iteracion }}</small></h1>
+  <h1 class="h3 mb-0">{% if salida.ejemplo %}<span class="badge text-bg-info fs-6 align-middle">Ejemplo</span> {% endif %}Salida {{ salida.nombre }} <small class="text-secondary">iteración {{ salida.iteracion }}</small></h1>
   {% if salida.resultado %}<a class="btn btn-outline-secondary" href="{% url 'gestion:salida_xml' salida.pk %}">Descargar XML</a>{% endif %}
 </div>
+{% if comparacion %}{% include "gestion/_comparacion.html" with cmp=comparacion %}{% endif %}
 {% if salida.error %}<div class="alert alert-danger">{{ salida.error }}</div>{% endif %}
 {% with r=salida.resultado %}{% if r %}
 <div class="row g-3 mb-3">
@@ -33,6 +34,12 @@
   </div></div></div>
 </div>
 {% if elegida %}
+<div class="row g-3 mb-3 text-center">
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-secondary">Cost1 bloques</div><div class="fs-4 fw-semibold">{{ elegida.costos.bloques }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-secondary">Cost2 bloque libre</div><div class="fs-4 fw-semibold">{{ elegida.costos.dif_bloque_libre }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-secondary">Cost3 inutilizados</div><div class="fs-4 fw-semibold">{{ elegida.costos.inutilizados }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card border-primary"><div class="card-body py-2"><div class="small text-secondary">CostT total</div><div class="fs-4 fw-semibold">{{ elegida.costos.total }}</div></div></div></div>
+</div>
 <div class="card mb-3"><div class="card-body">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
     <h2 class="h6 mb-0">Solución {{ indice }}: asignación de canales del rango {{ r.cabecera.frequencyRank }}</h2>
@@ -49,5 +56,6 @@
   </details>
 </div></div>
 {% endif %}
+{% if not elegida and comparacion %}<div class="alert alert-secondary">La instancia es infactible: no hay asignación que cumpla las restricciones.</div>{% endif %}
 {% endif %}{% endwith %}
 {% endblock %}

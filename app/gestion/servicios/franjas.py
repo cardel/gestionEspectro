@@ -5,8 +5,20 @@ from __future__ import annotations
 from .instancia import Instancia
 
 
+# Colores de operador: ninguno se parece al blanco de libre, al ámbar de reservado, al rojo de
+# inutilizable ni al gris de las subdivisiones. Los primeros doce son muy distintos entre sí.
+PALETA = [
+    "#0072B2", "#009E73", "#6A3D9A", "#CC79A7", "#56B4E9", "#8C564B",
+    "#0B3D2E", "#1B2A8A", "#00A5A8", "#9467BD", "#4C9A2A", "#B5379B",
+]
+
+
 def color(indice: int) -> str:
-    return f"hsl({(210 + indice * 137) % 360}, 62%, 45%)"
+    if indice < len(PALETA):
+        return PALETA[indice]
+    k = indice - len(PALETA)
+    # Tonos entre 100 y 330 grados: fuera del rojo (340 a 20) y del ámbar (30 a 60).
+    return f"hsl({100 + (k * 53) % 230}, 60%, {32 if k % 2 == 0 else 52}%)"
 
 
 def franja(inst: Instancia, asignacion: dict) -> dict:

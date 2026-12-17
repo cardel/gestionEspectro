@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import close_old_connections
+from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
@@ -30,6 +31,18 @@ from .servicios.construccion import Geografia, lugar_de
 from .servicios.instancia import TIPOS_LUGAR, Instancia, Opciones
 
 
+def visibles(modelo, usuario):
+    """Lo suyo y los ejemplos, que son de todos."""
+    return modelo.objects.filter(Q(usuario=usuario) | Q(ejemplo=True))
+
+
+def _tarjetas_ejemplos(usuario) -> list[Ejecucion]:
+    lista = list(Ejecucion.objects.filter(ejemplo=True).order_by("id"))
+    for e in lista:
+        e.cmp = e.comparacion()
+    return lista
+
+
 @require_GET
 def inicio(request):
     contexto = {}
@@ -39,6 +52,7 @@ def inicio(request):
             "total_salidas": Ejecucion.objects.filter(usuario=request.user).count(),
             "total_asignaciones": Asignacion.objects.count(),
             "total_operadores": Operador.objects.count(),
+            "ejemplos": _tarjetas_ejemplos(request.user),
         }
     return render(request, "gestion/inicio.html", contexto)
 
@@ -125,7 +139,7 @@ def entradas(request):
             entrada = EntradaXML.objects.create(usuario=request.user, nombre=form.cleaned_data["nombre"], datos=inst.a_dict())
             messages.success(request, "Entrada almacenada.")
             return redirect("gestion:entrada", pk=entrada.pk)
-    lista = EntradaXML.objects.filter(usuario=request.user)
+    lista = visibles(EntradaXML, request.user)
     return render(request, "gestion/entradas.html", {"entradas": lista, "form": form})
 
 
@@ -143,7 +157,7 @@ def _resumen(inst: Instancia) -> dict:
 @require_GET
 @login_required
 def entrada(request, pk: int):
-    obj = get_object_or_404(EntradaXML, pk=pk, usuario=request.user)
+    obj = get_object_or_404(visibles(EntradaXML, request.user), pk=pk)
     return render(request, "gestion/entrada.html", {"entrada": obj, **_resumen(Instancia.desde_dict(obj.datos))})
 
 
@@ -156,7 +170,7 @@ def _descarga(contenido: bytes, nombre: str) -> HttpResponse:
 @require_GET
 @login_required
 def entrada_xml(request, pk: int):
-    obj = get_object_or_404(EntradaXML, pk=pk, usuario=request.user)
+    obj = get_object_or_404(visibles(EntradaXML, request.user), pk=pk)
     return _descarga(xml_compat.escribir_entrada(Instancia.desde_dict(obj.datos)), obj.nombre)
 
 
@@ -231,7 +245,16 @@ def aplicativo_genetico(request):
 @require_GET
 @login_required
 def salidas(request):
-    return render(request, "gestion/salidas.html", {"salidas": Ejecucion.objects.filter(usuario=request.user)})
+    lista = visibles(Ejecucion, request.user)
+    filtro = request.GET.get("ver", "")
+    if filtro == "ejemplos":
+        lista = lista.filter(ejemplo=True)
+    elif filtro == "propias":
+        lista = lista.filter(ejemplo=False)
+    lista = list(lista.order_by("-ejemplo", "id" if filtro == "ejemplos" else "-creada", "iteracion"))
+    for s in lista:
+        s.cmp = s.comparacion() if s.ejemplo else None
+    return render(request, "gestion/salidas.html", {"salidas": lista, "filtro": filtro})
 
 
 @require_GET
@@ -241,14 +264,14 @@ def comparar(request, ids: str):
         claves = [int(i) for i in ids.split(",")][: settings.MAX_ITERACIONES]
     except ValueError as exc:
         raise PermissionDenied from exc
-    lista = list(Ejecucion.objects.filter(usuario=request.user, pk__in=claves).order_by("iteracion"))
+    lista = list(visibles(Ejecucion, request.user).filter(pk__in=claves).order_by("iteracion"))
     return render(request, "gestion/comparar.html", {"salidas": lista})
 
 
 @require_GET
 @login_required
 def salida(request, pk: int):
-    obj = get_object_or_404(Ejecucion, pk=pk, usuario=request.user)
+    obj = get_object_or_404(visibles(Ejecucion, request.user), pk=pk)
     try:
         indice = int(request.GET.get("solucion", 0))
     except ValueError:
@@ -261,17 +284,18 @@ def salida(request, pk: int):
         "elegida": elegida,
         "indice": indice,
         "canales": list(range(1, inst.canales + 1)),
-        "puede_actualizar": es_administrador(request.user),
+        "puede_actualizar": es_administrador(request.user) and not obj.ejemplo,
         "tipo_lugar": TIPOS_LUGAR.get(inst.tipo_lugar, "?"),
         "franja": franjas.franja(inst, elegida["asignacion"]) if elegida else None,
         "instancia": inst,
+        "comparacion": obj.comparacion() if obj.ejemplo else None,
     })
 
 
 @require_GET
 @login_required
 def salida_xml(request, pk: int):
-    obj = get_object_or_404(Ejecucion, pk=pk, usuario=request.user)
+    obj = get_object_or_404(visibles(Ejecucion, request.user), pk=pk)
     if not obj.resultado:
         messages.error(request, "La ejecución no produjo salida.")
         return redirect("gestion:salida", pk=pk)

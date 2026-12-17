@@ -1,17 +1,25 @@
 {% extends "gestion/base.html" %}
 {% block titulo %}Soluciones{% endblock %}
 {% block contenido %}
-<h1 class="h3 mb-3">Gestión de salidas XML</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Gestión de salidas XML</h1>
+  <div class="btn-group" role="group" aria-label="Filtro">
+    <a class="btn btn-outline-secondary {% if not filtro %}active{% endif %}" href="{% url 'gestion:salidas' %}">Todas</a>
+    <a class="btn btn-outline-secondary {% if filtro == 'ejemplos' %}active{% endif %}" href="?ver=ejemplos">Ejemplos de la tesis</a>
+    <a class="btn btn-outline-secondary {% if filtro == 'propias' %}active{% endif %}" href="?ver=propias">Mías</a>
+  </div>
+</div>
 {% if salidas %}
 <div class="table-responsive"><table class="table table-hover bg-white align-middle">
-<thead><tr><th>Nombre</th><th>Iteración</th><th>Aplicativo</th><th>Mejor CostT</th><th>Tipo</th><th>Creada</th><th class="text-end">Acciones</th></tr></thead><tbody>
+<thead><tr><th>Nombre</th><th>Iteración</th><th>Aplicativo</th><th>Mejor CostT</th><th>Tesis</th><th>Tipo</th><th>Creada</th><th class="text-end">Acciones</th></tr></thead><tbody>
 {% for s in salidas %}<tr>
-  <td><a href="{% url 'gestion:salida' s.pk %}">{{ s.nombre }}</a></td><td>{{ s.iteracion }}</td><td>{{ s.get_aplicativo_display }}</td>
+  <td><a href="{% url 'gestion:salida' s.pk %}">{{ s.nombre }}</a>{% if s.ejemplo %} <span class="badge text-bg-info">Ejemplo</span> <span class="small text-secondary">{{ s.cmp.tabla }}</span>{% endif %}</td><td>{{ s.iteracion }}</td><td>{{ s.get_aplicativo_display }}</td>
   <td>{% if s.mejor %}{{ s.mejor.costos.total }}{% else %}<span class="text-secondary">{{ s.error|default:"sin soluciones"|truncatechars:60 }}</span>{% endif %}</td>
-  <td>{% if s.resultado.optima %}<span class="badge text-bg-success">Óptima</span>{% elif s.resultado %}<span class="badge text-bg-secondary">No óptima</span>{% endif %}</td>
+  <td>{% if s.ejemplo %}{% if s.cmp.costo_tesis is not None %}{{ s.cmp.costo_tesis }}{% elif s.cmp.sin_soluciones %}sin soluciones{% else %}-{% endif %}{% endif %}</td>
+  <td>{% if s.ejemplo %}{% include "gestion/_distintivos.html" with cmp=s.cmp %}{% elif s.resultado.optima %}<span class="badge text-bg-success">Óptima</span>{% elif s.resultado %}<span class="badge text-bg-secondary">No óptima</span>{% endif %}</td>
   <td>{{ s.creada|date:"Y-m-d H:i" }}</td>
   <td class="text-end">{% if s.resultado %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'gestion:salida_xml' s.pk %}">XML</a>{% endif %}
-  <form class="d-inline" method="post" action="{% url 'gestion:salida_borrar' s.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Borrar</button></form></td>
+  {% if not s.ejemplo %}<form class="d-inline" method="post" action="{% url 'gestion:salida_borrar' s.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Borrar</button></form>{% endif %}</td>
 </tr>{% endfor %}
 </tbody></table></div>
 {% else %}<p class="text-secondary">No tiene salidas.</p>{% endif %}

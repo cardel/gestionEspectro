@@ -20,7 +20,7 @@ sola vuelta (no hubo nada que corregir):
 | Duplicación | 0,0 % |
 | Cobertura (Python) | 95,4 % |
 | Líneas de código analizadas | 2344 |
-| Pruebas | 182 aprobadas, 6 marcadas como lentas y excluidas |
+| Pruebas | 196 aprobadas, 6 marcadas como lentas y excluidas |
 
 Cobertura más baja por archivo: `franjas.py` 87,0 %, `cargar_datos.py` 89,1 %,
 `solver.py` 89,8 %, `settings.py` 90,2 %. El script `gestion/static/gestion/lugar.js`

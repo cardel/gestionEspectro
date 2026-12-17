@@ -1,0 +1,11 @@
+{% if cmp %}
+{% if cmp.veredicto == "mejora" %}<span class="badge text-bg-success">Mejora la tesis</span>
+{% elif cmp.veredicto == "coincide" %}<span class="badge text-bg-primary">Coincide con la tesis</span>
+{% elif cmp.veredicto == "dudosa" %}<span class="badge text-bg-warning">Cifra de la tesis con error de copia</span>
+{% elif cmp.veredicto == "peor" %}<span class="badge text-bg-danger">Peor que la tesis</span>
+{% elif cmp.veredicto == "difiere" %}<span class="badge text-bg-danger">Difiere de la tesis</span>{% endif %}
+{% if cmp.sin_soluciones and cmp.obtenido is None %}<span class="badge text-bg-secondary">Infactible</span>
+{% elif cmp.por_construccion %}<span class="badge text-bg-success">Óptimo por la cota (demostrada en Lean)</span>
+{% elif cmp.optimo_obtenido %}<span class="badge text-bg-success">Óptimo probado</span>
+{% else %}<span class="badge text-bg-secondary">Mejor factible</span>{% endif %}
+{% endif %}
