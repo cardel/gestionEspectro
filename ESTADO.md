@@ -11,6 +11,8 @@ Actualizado el 17 de diciembre de 2026.
 - 196 pruebas, cobertura del 96 %. SonarQube: 0 hallazgos, puerta OK.
 - Imagen en Docker Hub: `cardel87/gestion-espectro`, etiquetas por commit y
   `latest`.
+- Dependabot: las 3 alertas de `grunt` en `legacy/` se descartaron como no
+  usadas el 17 de diciembre (no entra a la imagen); 0 abiertas.
 - 17 soluciones de ejemplo del capítulo 9 de la tesis, cargadas al primer
   arranque (`cargar_ejemplos`; `--rehacer` las recalcula).
 - Lean: cota inferior de banda vacía demostrada con la hipótesis
@@ -23,8 +25,6 @@ Actualizado el 17 de diciembre de 2026.
   comprueba.
 - Carlos: cambiar la contraseña de base de datos que el archivo
   `php/conexionBD.php` dejó en la historia de git, donde se haya usado.
-- Carlos: cerrar el PR de Dependabot sobre `legacy/php/drupaljs` (visto el
-  17 de diciembre); es código de 2012 que no se despliega.
 
 ## Paso que sigue
 
