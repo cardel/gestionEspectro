@@ -1,0 +1,2 @@
+{% for e in form.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+<div class="row g-3">{% for campo in form %}{% include "gestion/_campo.html" %}{% endfor %}</div>

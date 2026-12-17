@@ -1,0 +1,11 @@
+<div class="franja {% if franja.canales|length > 120 %}angosta{% endif %}" role="img" aria-label="Asignación por canal">
+  {% for c in franja.canales %}<div class="canal {{ c.clase }}{% if c.compartido %} compartido{% endif %}{% for m in c.marcas %} {{ m }}{% endfor %}"{% if c.color %} style="background:{{ c.color }}"{% endif %} title="{{ c.titulo }}"></div>{% endfor %}
+</div>
+<div class="eje"><span>1</span><span>{{ franja.canales|length }}</span></div>
+<div class="d-flex flex-wrap gap-3 small mt-2">
+  {% for l in franja.leyenda %}<span><span class="muestra" style="background:{{ l.color }}"></span>Operador {{ l.operador }} ({{ l.canales }})</span>{% endfor %}
+  <span><span class="muestra libre"></span>Libre</span>
+  <span><span class="muestra subdivision"></span>Asignado en subdivisiones</span>
+  <span><span class="muestra reservado"></span>Reservado</span>
+  <span><span class="muestra inutilizable"></span>Inutilizable</span>
+</div>

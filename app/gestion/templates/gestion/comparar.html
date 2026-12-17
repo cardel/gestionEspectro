@@ -1,0 +1,16 @@
+{% extends "gestion/base.html" %}
+{% block titulo %}Resultados por iteración{% endblock %}
+{% block contenido %}
+<h1 class="h3 mb-3">Resultados por iteración</h1>
+<div class="table-responsive"><table class="table bg-white align-middle">
+<thead><tr><th>Iteración</th><th>Sin separación</th><th>Sin tope</th><th>No mantener</th><th>R</th><th>Estado</th><th>Soluciones</th><th>Cost1</th><th>Cost2</th><th>Cost3</th><th>CostT</th></tr></thead><tbody>
+{% for e in salidas %}<tr>
+  <td><a class="btn btn-sm btn-primary" href="{% url 'gestion:salida' e.pk %}">{{ e.iteracion }}</a></td>
+  <td>{{ e.parametros.sin_separacion|yesno:"sí,no" }}</td><td>{{ e.parametros.sin_tope|yesno:"sí,no" }}</td>
+  <td>{{ e.parametros.no_mantener|yesno:"sí,no" }}</td><td>{{ e.parametros.operadores_por_canal }}</td>
+  <td>{% if e.error %}<span class="text-danger">{{ e.error|truncatechars:80 }}</span>{% elif e.resultado.optima %}<span class="badge text-bg-success">Óptima</span>{% elif e.soluciones %}<span class="badge text-bg-secondary">No óptima</span>{% else %}<span class="badge text-bg-warning">{{ e.resultado.estado }}</span>{% endif %}</td>
+  <td>{{ e.soluciones|length }}</td>
+  {% with s=e.mejor %}{% if s %}{% include "gestion/_costos.html" %}{% else %}<td colspan="4" class="text-secondary">sin solución</td>{% endif %}{% endwith %}
+</tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

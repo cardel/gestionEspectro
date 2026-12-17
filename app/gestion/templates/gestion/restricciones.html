@@ -1,0 +1,22 @@
+{% extends "gestion/base.html" %}
+{% block titulo %}Programación por restricciones{% endblock %}
+{% block contenido %}
+<h1 class="h3 mb-3">Aplicativo por programación por restricciones</h1>
+<form method="post">{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h6 card-title">Parámetros</h2>
+    {% include "gestion/_formulario.html" %}
+  </div></div>
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h6 card-title">Debilidad y flexibilidad de restricciones</h2>
+    <p class="text-secondary small">Cada iteración resuelve la misma entrada con otras restricciones relajadas; se ejecutan en paralelo.</p>
+    {{ iteraciones.management_form }}
+    {% for e in iteraciones.non_form_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+    <div class="table-responsive"><table class="table table-sm align-middle">
+    <thead><tr><th>Iteración</th><th>Sin separación</th><th>Sin tope</th><th>No mantener asignación</th><th style="width:10rem">Operadores por canal</th></tr></thead><tbody>
+    {% for f in iteraciones %}<tr data-iteracion="{{ forloop.counter }}"><td>{{ forloop.counter }}</td><td>{{ f.sin_separacion }}</td><td>{{ f.sin_tope }}</td><td>{{ f.no_mantener }}</td><td>{{ f.operadores_por_canal }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div></div>
+  <button class="btn btn-primary" type="submit">Ejecutar</button>
+</form>
+{% endblock %}

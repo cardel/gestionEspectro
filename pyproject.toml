@@ -1,0 +1,22 @@
+[project]
+name = "gestion-espectro"
+version = "2.0.0"
+description = "Asignacion de canales del espectro radioelectrico con programacion por restricciones y algoritmo genetico"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "espectro.settings_pruebas"
+pythonpath = ["app"]
+testpaths = ["tests"]
+addopts = "-ra -m \"not lento\" --cov=app --cov-report=term-missing:skip-covered --cov-report=xml:coverage.xml"
+markers = ["lento: instancias grandes del trabajo de grado"]
+filterwarnings = ["ignore:No directory at:UserWarning"]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/manage.py", "app/espectro/wsgi.py", "app/gestion/migrations/*"]
+relative_files = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"

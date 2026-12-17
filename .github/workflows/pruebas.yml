@@ -1,0 +1,102 @@
+name: pruebas
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  MINIZINC_VERSION: "2.11.1"
+
+jobs:
+  pytest:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: espectro
+          POSTGRES_USER: espectro
+          POSTGRES_PASSWORD: espectro-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U espectro -d espectro"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DB_ENGINE: postgresql
+      DB_NAME: espectro
+      DB_USER: espectro
+      DB_PASSWORD: espectro-ci
+      DB_HOST: localhost
+      DB_PORT: "5432"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Instalar MiniZinc
+        run: |
+          archivo="MiniZincIDE-${MINIZINC_VERSION}-x86_64-linux-gnu"
+          curl -fsSL -o /tmp/minizinc.tgz \
+            "https://github.com/MiniZinc/MiniZincIDE/releases/download/${MINIZINC_VERSION}/${archivo}.tgz"
+          tar -xzf /tmp/minizinc.tgz -C "$HOME"
+          echo "$HOME/${archivo}/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$HOME/${archivo}/lib" >> "$GITHUB_ENV"
+
+      - name: Comprobar MiniZinc
+        run: |
+          minizinc --version
+          minizinc --solvers
+          minizinc solver/optimizar.mzn solver/data/entrada1.dzn
+
+      - name: Compilar el genetico
+        run: make -C genetico genetico humo
+
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+
+      - name: Pruebas
+        run: python -m pytest
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cobertura
+          path: coverage.xml
+
+  docker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar .env
+        run: |
+          cp .env.example .env
+          sed -i "s/^DJANGO_SECRET_KEY=.*/DJANGO_SECRET_KEY=$(openssl rand -hex 32)/" .env
+          sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 16)/" .env
+          sed -i "s/^DJANGO_SUPERUSER_PASSWORD=.*/DJANGO_SUPERUSER_PASSWORD=$(openssl rand -hex 16)/" .env
+
+      - name: Levantar la aplicacion
+        run: docker compose up -d --build --wait --wait-timeout 300
+
+      - name: Prueba de humo
+        run: |
+          curl -fsS -o /dev/null -w "inicio %{http_code}\n" http://localhost:8000/
+          curl -fsS -o /dev/null -w "admin %{http_code}\n" http://localhost:8000/admin/login/
+          docker compose exec -T web sh -c "minizinc /srv/solver/optimizar.mzn /srv/solver/data/entrada1.dzn" | tee /tmp/minizinc.txt
+          grep -q "costT=369" /tmp/minizinc.txt
+
+      - name: Registros
+        if: failure()
+        run: docker compose logs
+
+      - name: Bajar
+        if: always()
+        run: docker compose down -v

@@ -1,0 +1,22 @@
+{% extends "gestion/base.html" %}
+{% block titulo %}Generador de entradas{% endblock %}
+{% block contenido %}
+<h1 class="h3 mb-3">Generador de entradas XML</h1>
+<form method="post">{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h6 card-title">Zona geográfica y rango de frecuencia</h2>
+    {% include "gestion/_formulario.html" %}
+  </div></div>
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h6 card-title">Requerimientos de operadores autorizados</h2>
+    <p class="text-secondary small">Solo se aceptan operadores que prestan algún servicio atribuido al rango.</p>
+    {{ requerimientos.management_form }}
+    {% for e in requerimientos.non_form_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+    <div class="table-responsive"><table class="table table-sm align-middle">
+      <thead><tr><th>Operador</th><th style="width:12rem">Canales requeridos</th></tr></thead><tbody>
+      {% for f in requerimientos %}<tr><td>{{ f.operador }}{% for e in f.non_field_errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</td><td>{{ f.canales }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div></div>
+  <button class="btn btn-primary" type="submit">Generar y almacenar entrada</button>
+</form>
+{% endblock %}

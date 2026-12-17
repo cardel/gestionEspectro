@@ -1,0 +1,35 @@
+{% extends "gestion/base.html" %}
+{% block contenido %}
+<div class="p-4 p-md-5 mb-4 bg-white rounded-3 shadow-sm">
+  <h1 class="display-6">Asignación de canales del espectro radioeléctrico</h1>
+  <p class="lead">Asigna los canales de un rango de frecuencia a los operadores que los solicitan, respetando la asignación actual,
+  la separación mínima entre operadores distintos y el tope legal por operador.</p>
+  <p>El problema se resuelve con el modelo de programación por restricciones del trabajo de grado de 2012, ahora en MiniZinc,
+  o con el algoritmo genético. Cada solución se evalúa con tres costos: número de bloques, diferencia entre el número de canales
+  y el mayor bloque libre, y canales inutilizados por la separación.</p>
+  {% if not user.is_authenticated %}<a class="btn btn-primary" href="{% url 'login' %}">Iniciar sesión</a>{% endif %}
+</div>
+{% if user.is_authenticated %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="card text-center"><div class="card-body"><div class="fs-3 fw-semibold">{{ total_operadores }}</div><div class="text-secondary">operadores</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card text-center"><div class="card-body"><div class="fs-3 fw-semibold">{{ total_asignaciones }}</div><div class="text-secondary">asignaciones vigentes</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card text-center"><div class="card-body"><div class="fs-3 fw-semibold">{{ total_entradas }}</div><div class="text-secondary">entradas suyas</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card text-center"><div class="card-body"><div class="fs-3 fw-semibold">{{ total_salidas }}</div><div class="text-secondary">salidas suyas</div></div></div></div>
+</div>
+{% endif %}
+<div class="row g-3">
+  <div class="col-md-6 col-lg-3"><div class="card h-100 tarjeta-paso"><div class="card-body">
+    <h2 class="h5">1. Datos</h2><p>Consulte la asignación por zona geográfica, banda u operador.</p>
+    <a href="{% url 'gestion:consultas' %}" class="card-link">Consultas</a></div></div></div>
+  <div class="col-md-6 col-lg-3"><div class="card h-100 tarjeta-paso"><div class="card-body">
+    <h2 class="h5">2. Instancia</h2><p>Elija zona, rango de frecuencia y requerimientos de los operadores autorizados.</p>
+    <a href="{% url 'gestion:generador' %}" class="card-link">Generador de entradas</a></div></div></div>
+  <div class="col-md-6 col-lg-3"><div class="card h-100 tarjeta-paso"><div class="card-body">
+    <h2 class="h5">3. Ejecución</h2><p>Hasta seis iteraciones en paralelo con restricciones relajadas, o el genético.</p>
+    <a href="{% url 'gestion:restricciones' %}" class="card-link">Restricciones</a>
+    <a href="{% url 'gestion:genetico' %}" class="card-link">Genético</a></div></div></div>
+  <div class="col-md-6 col-lg-3"><div class="card h-100 tarjeta-paso"><div class="card-body">
+    <h2 class="h5">4. Soluciones</h2><p>Compare costos, vea la franja de canales y lleve una solución a la base.</p>
+    <a href="{% url 'gestion:salidas' %}" class="card-link">Salidas</a></div></div></div>
+</div>
+{% endblock %}

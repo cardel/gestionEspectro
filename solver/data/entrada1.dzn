@@ -1,0 +1,26 @@
+% Instancia TGAplicacion/Entradas/entrada1.xml del repositorio de 2012 (10 canales, departamento 13), pesos 33, 34 y 33.
+C = 10;
+nOp = 4;
+opId = [6, 12, 1, 4];
+enOPi = [true, true, false, false];
+enOPp = [true, false, true, true];
+Req = [1, 2, 0, 0];
+AP = [2, 0, 0, 0];
+BI = [| 0,0,0,0,0,0,0,0,0,1
+      | 0,0,0,0,0,0,0,0,0,0
+      | 0,0,0,0,0,0,0,0,0,0
+      | 1,0,0,0,0,0,0,0,0,0 |];
+CP = [0,0,0,0,0,0,0,0,0,0];
+CI = [0,0,0,0,0,0,0,0,0,0];
+CR = [0,0,0,0,0,0,0,0,0,0];
+SepEntrada = 1;
+TopeEntrada = 10;
+R = 1;
+noSeparacion = false;
+noTope = false;
+noMantener = false;
+peso1 = 33;
+peso2 = 34;
+peso3 = 33;
+motor = 2;
+estrategia = 1;

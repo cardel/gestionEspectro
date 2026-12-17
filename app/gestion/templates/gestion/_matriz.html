@@ -1,0 +1,4 @@
+<div class="tabla-desplazable"><table class="table table-sm table-bordered matriz bg-white">
+<thead><tr><th>Operador</th>{% for c in canales %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>
+{% for o, fila in filas %}<tr><th>{{ o }}</th>{% for v in fila %}<td class="{% if v %}si bg-primary{% endif %}">{% if v %}X{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>

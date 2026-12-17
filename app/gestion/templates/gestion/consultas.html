@@ -1,0 +1,26 @@
+{% extends "gestion/base.html" %}
+{% block titulo %}Consultas{% endblock %}
+{% block contenido %}
+<h1 class="h3 mb-3">Consultas a la base de datos</h1>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="card-body">
+    <h2 class="h6 card-title">Por entidad territorial y banda</h2>
+    <form method="get">{% with form=por_banda %}{% include "gestion/_formulario.html" %}{% endwith %}
+      <button class="btn btn-primary mt-3" type="submit">Consultar</button></form>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-body">
+    <h2 class="h6 card-title">Por operador</h2>
+    <form method="get">{% with form=por_operador %}{% for campo in form %}{% include "gestion/_campo.html" with clase="col-12" %}{% endfor %}{% endwith %}
+      <button class="btn btn-primary mt-3" type="submit">Consultar</button></form>
+  </div></div></div>
+</div>
+{% if filas is not None %}
+<h2 class="h5 mt-4">{{ titulo }} <span class="badge text-bg-secondary">{{ filas|length }}</span></h2>
+{% if filas %}
+<div class="table-responsive"><table class="table table-striped table-sm bg-white">
+<thead><tr><th>Operador</th><th>Rango</th><th>Canal</th><th>Nivel</th><th>Lugar</th></tr></thead><tbody>
+{% for f in filas %}<tr><td>{{ f.operador }}</td><td>{{ f.rango }}</td><td>{{ f.canal }}</td><td>{{ f.nivel }}</td><td>{{ f.lugar }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p class="text-secondary">Sin asignaciones.</p>{% endif %}
+{% endif %}
+{% endblock %}

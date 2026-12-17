@@ -1,0 +1,142 @@
+name: sonarqube
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  MINIZINC_VERSION: "2.11.1"
+  SONAR_URL: http://localhost:9000
+  PROYECTO: gestion-espectro
+
+jobs:
+  analisis:
+    runs-on: ubuntu-24.04
+    services:
+      sonarqube:
+        image: sonarqube:community
+        ports:
+          - 9000:9000
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Instalar MiniZinc
+        run: |
+          archivo="MiniZincIDE-${MINIZINC_VERSION}-x86_64-linux-gnu"
+          curl -fsSL -o /tmp/minizinc.tgz \
+            "https://github.com/MiniZinc/MiniZincIDE/releases/download/${MINIZINC_VERSION}/${archivo}.tgz"
+          tar -xzf /tmp/minizinc.tgz -C "$HOME"
+          echo "$HOME/${archivo}/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$HOME/${archivo}/lib" >> "$GITHUB_ENV"
+
+      - name: Compilar el genetico y preparar compile_commands.json
+        run: |
+          make -C genetico genetico
+          printf '[{"directory": "/usr/src/genetico", "command": "g++ -std=c++17 -O2 -Wall -Wextra -c genetico.cpp", "file": "genetico.cpp"}]\n' \
+            > compile_commands.json
+
+      - name: Pruebas con cobertura
+        run: |
+          pip install -r requirements-dev.txt
+          python -m pytest
+
+      - name: Esperar a SonarQube
+        run: |
+          for i in $(seq 1 90); do
+            estado=$(curl -fsS "$SONAR_URL/api/system/status" | jq -r .status || true)
+            echo "intento $i: $estado"
+            [ "$estado" = "UP" ] && exit 0
+            sleep 5
+          done
+          exit 1
+
+      - name: Crear token
+        run: |
+          clave="Ci-$(openssl rand -hex 12)-9a!"
+          if curl -fsS -u admin:admin -o /dev/null "$SONAR_URL/api/authentication/validate"; then
+            curl -fsS -u admin:admin -X POST "$SONAR_URL/api/users/change_password" \
+              --data-urlencode "login=admin" --data-urlencode "previousPassword=admin" \
+              --data-urlencode "password=$clave"
+          fi
+          token=$(curl -fsS -u "admin:$clave" -X POST "$SONAR_URL/api/user_tokens/generate" \
+            --data-urlencode "name=ci-$GITHUB_RUN_ID" | jq -r .token)
+          test -n "$token" && test "$token" != "null"
+          echo "::add-mask::$token"
+          echo "SONAR_TOKEN=$token" >> "$GITHUB_ENV"
+
+      - name: Analisis con sonar-scanner
+        run: |
+          docker run --rm --network host --user "$(id -u):$(id -g)" \
+            -e SONAR_HOST_URL="$SONAR_URL" -e SONAR_TOKEN="$SONAR_TOKEN" \
+            -v "$GITHUB_WORKSPACE:/usr/src" \
+            sonarsource/sonar-scanner-cli:latest \
+            -Dsonar.projectBaseDir=/usr/src
+
+      - name: Esperar el procesamiento del informe
+        run: |
+          tarea=$(grep '^ceTaskId=' .scannerwork/report-task.txt | cut -d= -f2)
+          for i in $(seq 1 60); do
+            estado=$(curl -fsS -u "$SONAR_TOKEN:" "$SONAR_URL/api/ce/task?id=$tarea" | jq -r .task.status)
+            echo "intento $i: $estado"
+            case "$estado" in
+              SUCCESS) exit 0 ;;
+              FAILED|CANCELED) exit 1 ;;
+            esac
+            sleep 5
+          done
+          exit 1
+
+      - name: Puerta de calidad y hallazgos
+        run: |
+          api() { curl -fsS -u "$SONAR_TOKEN:" "$SONAR_URL/api/$1"; }
+          api "qualitygates/project_status?projectKey=$PROYECTO" > puerta.json
+          api "issues/search?componentKeys=$PROYECTO&resolved=false&ps=500&facets=severities,types" > hallazgos.json
+          api "hotspots/search?projectKey=$PROYECTO&ps=500" > hotspots.json || echo '{"hotspots": []}' > hotspots.json
+          api "measures/component?component=$PROYECTO&metricKeys=coverage,bugs,vulnerabilities,code_smells,duplicated_lines_density,ncloc" > medidas.json
+          {
+            echo "## SonarQube"
+            echo
+            echo "Puerta de calidad: **$(jq -r .projectStatus.status puerta.json)**"
+            echo
+            echo "Hallazgos abiertos: **$(jq -r .total hallazgos.json)**; puntos sensibles de seguridad: **$(jq -r '.hotspots | length' hotspots.json)**"
+            echo
+            echo "| Medida | Valor |"
+            echo "|---|---|"
+            jq -r '.component.measures[] | "| \(.metric) | \(.value) |"' medidas.json
+            echo
+            echo "| Tipo | Cantidad |"
+            echo "|---|---|"
+            jq -r '.facets[] | select(.property=="types") | .values[] | "| \(.val) | \(.count) |"' hallazgos.json
+            echo
+            echo "| Severidad | Cantidad |"
+            echo "|---|---|"
+            jq -r '.facets[] | select(.property=="severities") | .values[] | "| \(.val) | \(.count) |"' hallazgos.json
+            echo
+            echo "### Primeros hallazgos"
+            echo
+            echo "| Regla | Severidad | Archivo | Linea | Mensaje |"
+            echo "|---|---|---|---|---|"
+            jq -r '.issues[:40][] | "| \(.rule) | \(.severity) | \(.component | sub("^[^:]*:"; "")) | \(.line // "") | \(.message | gsub("\\|"; "/")) |"' hallazgos.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sonarqube
+          path: |
+            puerta.json
+            hallazgos.json
+            hotspots.json
+            medidas.json
+            coverage.xml

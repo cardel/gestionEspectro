@@ -1,0 +1,29 @@
+# Entorno
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# Compilados del sistema heredado y del genetico
+*.ozf
+*.exe
+*.o
+genetico/genetico
+genetico/salida-humo.xml
+
+# Salidas de ejecuciones y archivos de trabajo
+entradasTemp/
+salidasTemp/
+*.in
+!genetico/ejemplos/*.in
+!tests/fixtures/*.in
+
+# Django y pruebas
+app/staticfiles/
+app/db.sqlite3
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+.scannerwork/
+compile_commands.json

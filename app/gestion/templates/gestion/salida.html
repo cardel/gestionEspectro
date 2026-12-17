@@ -1,0 +1,53 @@
+{% extends "gestion/base.html" %}
+{% block titulo %}Salida {{ salida.nombre }}{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Salida {{ salida.nombre }} <small class="text-secondary">iteración {{ salida.iteracion }}</small></h1>
+  {% if salida.resultado %}<a class="btn btn-outline-secondary" href="{% url 'gestion:salida_xml' salida.pk %}">Descargar XML</a>{% endif %}
+</div>
+{% if salida.error %}<div class="alert alert-danger">{{ salida.error }}</div>{% endif %}
+{% with r=salida.resultado %}{% if r %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">Información general</h2>
+    <dl class="row small mb-0">
+      <dt class="col-6">Aplicativo</dt><dd class="col-6">{{ salida.get_aplicativo_display }}</dd>
+      {% if salida.aplicativo == "restricciones" %}
+      <dt class="col-6">Motor</dt><dd class="col-6">{{ salida.motor_nombre }}</dd>
+      <dt class="col-6">Estrategia</dt><dd class="col-6">{{ salida.estrategia_nombre }}</dd>
+      <dt class="col-6">Solver</dt><dd class="col-6">{{ r.solver }}</dd>
+      {% endif %}
+      <dt class="col-6">Zona</dt><dd class="col-6">{{ tipo_lugar }} {{ r.cabecera.geograficAssignationID }}</dd>
+      <dt class="col-6">Tipo</dt><dd class="col-6">{% if r.optima %}<span class="badge text-bg-success">Óptima</span>{% else %}<span class="badge text-bg-secondary">No óptima</span>{% endif %}</dd>
+    </dl>
+    <details class="mt-2 small"><summary>Cabecera completa</summary>
+      <table class="table table-sm mt-2">{% for k, v in r.cabecera.items %}<tr><th>{{ k }}</th><td>{{ v|default_if_none:"" }}</td></tr>{% endfor %}</table>
+    </details>
+  </div></div></div>
+  <div class="col-lg-8"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">Soluciones</h2>
+    <div class="table-responsive" style="max-height:18rem"><table class="table table-sm table-hover mb-0">
+    <thead><tr><th>Id</th>{% if salida.aplicativo == "genetico" %}<th>Violaciones</th>{% endif %}<th>Cost1 bloques</th><th>Cost2 bloque libre</th><th>Cost3 inutilizados</th><th>CostT</th></tr></thead><tbody>
+    {% for s in salida.soluciones %}<tr class="{% if forloop.counter0 == indice %}table-primary{% endif %}"><td><a href="?solucion={{ forloop.counter0 }}">{{ forloop.counter0 }}</a></td>{% if salida.aplicativo == "genetico" %}<td>{{ s.violaciones }}</td>{% endif %}{% include "gestion/_costos.html" %}</tr>{% endfor %}
+    </tbody></table></div>
+  </div></div></div>
+</div>
+{% if elegida %}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <h2 class="h6 mb-0">Solución {{ indice }}: asignación de canales del rango {{ r.cabecera.frequencyRank }}</h2>
+    {% if puede_actualizar %}
+    <form method="post" action="{% url 'gestion:actualizar_base' salida.pk %}">{% csrf_token %}
+      <input type="hidden" name="solucion" value="{{ indice }}">
+      <button class="btn btn-sm btn-danger" type="submit">Actualizar la base con esta solución</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="mt-3">{% include "gestion/_franja.html" %}</div>
+  <details class="mt-3"><summary>Matriz operador por canal</summary>
+    {% with filas=elegida.asignacion.items %}{% include "gestion/_matriz.html" %}{% endwith %}
+  </details>
+</div></div>
+{% endif %}
+{% endif %}{% endwith %}
+{% endblock %}

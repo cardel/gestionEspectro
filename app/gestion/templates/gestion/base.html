@@ -1,0 +1,64 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Gestión del espectro{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'gestion/vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'gestion/estilo.css' %}">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="{% url 'gestion:inicio' %}">Gestión del espectro</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Menú">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="menu">
+      {% if user.is_authenticated %}
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Datos</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{% url 'gestion:consultas' %}">Consultas</a></li>
+            {% if user.is_staff %}<li><a class="dropdown-item" href="{% url 'admin:index' %}">Gestión de la base</a></li>{% endif %}
+          </ul>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Instancias</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{% url 'gestion:generador' %}">Generador de entradas</a></li>
+            <li><a class="dropdown-item" href="{% url 'gestion:entradas' %}">Entradas XML</a></li>
+          </ul>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Ejecución</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{% url 'gestion:restricciones' %}">Programación por restricciones</a></li>
+            <li><a class="dropdown-item" href="{% url 'gestion:genetico' %}">Algoritmo genético</a></li>
+          </ul>
+        </li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'gestion:salidas' %}">Soluciones</a></li>
+      </ul>
+      <form class="d-flex" method="post" action="{% url 'logout' %}">{% csrf_token %}
+        <span class="navbar-text me-3">{{ user.username }}</span>
+        <button class="btn btn-outline-light btn-sm" type="submit">Salir</button>
+      </form>
+      {% else %}
+      <ul class="navbar-nav ms-auto"><li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Iniciar sesión</a></li></ul>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+<main class="container-xl pb-5">
+  {% for m in messages %}
+  <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
+    {{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+  </div>
+  {% endfor %}
+  {% block contenido %}{% endblock %}
+</main>
+<script src="{% static 'gestion/vendor/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'gestion/lugar.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{% extends "gestion/base.html" %}
+{% block titulo %}Algoritmo genético{% endblock %}
+{% block contenido %}
+<h1 class="h3 mb-3">Aplicativo por algoritmo genético</h1>
+<div class="alert alert-info">Valores recomendados en el trabajo de grado (tabla 7.1): población entre 20 y 40, probabilidad de cruce 90 % y de mutación 2 %.</div>
+<form method="post">{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "gestion/_formulario.html" %}</div></div>
+  <button class="btn btn-primary" type="submit">Ejecutar</button>
+</form>
+{% endblock %}

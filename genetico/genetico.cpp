@@ -1,891 +1,412 @@
-/*
- * Carlos Andrés Delgado Saavedra
- * 0831085-3743
- * Diseño e implementación de una aplicación para la gestión del espectro radioeléctrico usando programación por restrcciones
- * Solución evolutiva
- */
-#include <iostream>
-#include <cmath>
-#include <map>
-#include <vector>
-#include <string>
-#include <cstdlib>
-#include <cstdio>
-#include <sstream>
+// Algoritmo genetico para la asignacion de canales (capitulo 7 del trabajo de grado, 2012).
+// Individuo: cadena de C*T bits, T = card(OPt), un bloque de C bits por operador.
+// Aptitud (7.1): CostGenT = 10000 * T * C * NRe + CostT.
+
 #include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <random>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
-#define SIZE          8192  /* buffer size for reading /proc/<pid>/status */
-using namespace std;
+namespace {
 
-/*
- * ENTRADAS INCLUIDAS
- */
+struct Entrada {
+    int C = 0;
+    std::vector<int> opp, opi, req, opt, oppNoOpi, oppOpi, opiNoOpp;
+    std::string asignacionesActuales, enSubdivisiones, reservados, inutilizados;
+    int banda = 0, rango = 0, sep = 0, tope = 0, tipoLugar = 0, idLugar = 0;
+};
 
-int totalPoblacion;
-double probabilidadCruce;
-double probabilidadMutacion;
-int pesoNumeroBloques;
-int pesoNumeroCanalesInutilizados;
-int pesoDiferenciaMaxBloqueLibre;
-int tipoAsignacionGeografica;
-int idAsignacionGeografica;
+struct Parametros {
+    std::string entrada, salida;
+    double tiempoMs = 2000;
+    int soluciones = 1;
+    int pesoBloques = 33, pesoBloqueLibre = 34, pesoInutilizados = 33;
+    int ejecuciones = 1, poblacion = 30;
+    double cruce = 0.9, mutacion = 0.02;
+    unsigned semilla = 0;
+    bool semillaFija = false;
+};
 
-int tiempoEjecucion;
+struct Costos {
+    int bloques = 0, difBloqueLibre = 0, inutilizados = 0, total = 0;
+};
 
-int numeroDeVecesEjecuta;
-int numeroSoluciones;
+struct Evaluado {
+    std::string individuo;
+    int violaciones = 0;
+    Costos costos;
+    long long aptitud = 0;
+};
 
-int C;
-int Sep;
-int Tope;
+class Lector {
+public:
+    explicit Lector(std::istream& in) : in_(in) {}
+    int entero() {
+        int v;
+        if (!(in_ >> v)) throw std::runtime_error("entrada incompleta: se esperaba un entero");
+        return v;
+    }
+    std::string palabra() {
+        std::string s;
+        if (!(in_ >> s)) throw std::runtime_error("entrada incompleta: se esperaba una cadena");
+        return s;
+    }
+    std::vector<int> lista(int n, bool rellenoSiVacia) {
+        std::vector<int> v;
+        for (int i = 0; i < n; ++i) v.push_back(entero());
+        if (n == 0 && rellenoSiVacia) entero();
+        return v;
+    }
+private:
+    std::istream& in_;
+};
 
-int BandaDeFrecuencia;
-int RangoDeFrecuencia;
-
-double secs;
-
-//Numero de operadores presentes en la banda Opp
-int P;
-
-//Numero de operadores que solicitan asignacion Opi
-int T;
-
-//Numero total de operadores Opt
-int N;
-
-//Numero de operadores presentes que no solicitan asignacion OppNoOpi
-int NnI;
-
-//Numero de operadores que solicitan asignacion y están presentes OppOpi
-int NI;
-
-//Numero de operadores que no están presentes y solicitan asignacion OpiNoOpp
-int InN;
-
-//Operadores que solicitan asignacion
-int * Opi;
-
-//Requerimientos estan en orden de Opi
-int * Req;
-
-//Operadores presentes en la banda
-int * Opp;
-
-//Operadores actuales que no solictan asignacion
-int * OppNoOpi;
-
-//Operadores actuales que si solicitan asignacion
-int * OppOpi;
-
-//operadores que no están presentes y solicitan asignacion
-int * OpiNoOpp;
-
-//Total de operadores que van a ir en la banda
-int * Opt;
-
-//Asignaciones acutales
-//Estas corresponde a la lista Opp
-string asignacionesActuales;
-
-//Asignaciones EnSubDivisiones, inutilizable y reservado
-string EnSubDivisiones;
-string Reservado;
-string Inutilizado;
-
-/*
- *  ALGORITMO EVOLUTIVO
- */ 
-
-bool ordenar (pair<string,int> i,pair<string,int> j) { return (i.second<j.second); }
-
-bool ordenarFinal (pair<string,pair<int, vector < int > > > i,pair<string,pair<int, vector < int > > > j) { return ((C*1000*i.second.first+i.second.second.at(3))<(C*1000*j.second.first+j.second.second.at(3))); }
-
-
-//Funcion aptitud
-vector<int> calcularCostos(string in)
-{	
-	vector <int> out;
-	 //Número de bloques
-	 int numeroBloques = 0;
-	 for(int i=0; i<N; i++)
-	 {
-			for(int j=0; j<(C-1); j++)
-			{
-				if(j==0 && in.at((i+1)*j) == '1') numeroBloques++;
-				else
-				{
-					if(j==(C-1) && in.at((i+1)*j) == '1') numeroBloques++;
-					else
-					{
-						if( in.at((i+1)*j) == '0' &&  in.at((i+1)*j+1) == '1') numeroBloques++;	
-						if( in.at((i+1)*j) == '1' &&  in.at((i+1)*j+1) == '0') numeroBloques++;						
-					}
-				}
-
-			}
-		 
-	 }
-	 numeroBloques/=2;
-	 out.push_back(numeroBloques);
-
-	 
-	 int numeroCanalesInutilizables = 0;
-	 //Número de canales inutilizables
-	 for(int i=0; i<N; i++)
-	 {
-			for(int j=0; j<C; j++)
-			{
-				//Hacia adelante
-				if(j<(C-1))
-				{
-					if( in.at((i+1)*j) == '1' &&  in.at((i+1)*j+1) == '0')
-					{
-						int correcion = j + Sep - C;
-						if(correcion<0) correcion = 0;
-						numeroCanalesInutilizables+=(Sep-correcion);
-					}
-				}
-				//Hacia atras
-				if(j>0)
-				{
-					if( in.at((i+1)*j-1) == '0' &&  in.at((i+1)*j) == '1')
-					{
-						int correcion = j-Sep;
-						if(correcion>0) correcion = 0;
-						numeroCanalesInutilizables+=(Sep+correcion);
-					}
-				}
-			}				
-		 
-	 }		 
-
-	 numeroCanalesInutilizables/=N;
-	 out.push_back(numeroCanalesInutilizables);
-
-	  //Diferencia entre el mayor bloque libre y el número de canales
-	 int diferenciaMayorBloqueYCanalLibre = 0;
-	 int acumulado = 0;
-	 
-	 for(int j=0; j<C; j++)
-	 {
-		int numeroOperadoresPorCanal=0;;
-		
-		for(int i=0; i<N; i++)
-		{
-			if( in.at((i+1)*j) == '1') numeroOperadoresPorCanal++;
-		}
-		
-		if(numeroOperadoresPorCanal==0)  acumulado++;
-		else
-		{
-			if(acumulado>diferenciaMayorBloqueYCanalLibre)diferenciaMayorBloqueYCanalLibre=acumulado;
-			
-			acumulado = 0;
-			
-		}
-	}
-	diferenciaMayorBloqueYCanalLibre=C-diferenciaMayorBloqueYCanalLibre;
-	out.push_back(diferenciaMayorBloqueYCanalLibre);
-	
-	
-	out.push_back(pesoNumeroBloques*numeroBloques + pesoNumeroCanalesInutilizados*numeroCanalesInutilizables + pesoDiferenciaMaxBloqueLibre*diferenciaMayorBloqueYCanalLibre);
-
-	return out;
+std::string bits(Lector& lector, std::size_t longitud, const char* nombre) {
+    std::string s = lector.palabra();
+    if (longitud == 0) return "";
+    if (s.size() != longitud || s.find_first_not_of("01") != std::string::npos)
+        throw std::runtime_error(std::string("cadena de bits invalida: ") + nombre);
+    return s;
 }
 
-//Costos
-int calcularInfraccionesARestricciones(string in)
-{
-	//Maximo un operador por canal
-	int InfraccionesAnumeroOperadoresPorCanal = 0;
-	
-	for(int i=0; i<C; i++)
-	{
-		int operadoresPorCanal = 0;
-
-		for(int j=0; j<N; j++)
-		{			
-			if(in.at(j*C+i) == '1')
-			{
-				operadoresPorCanal++;
-			}
-		}
-		if(operadoresPorCanal>1) InfraccionesAnumeroOperadoresPorCanal+=(operadoresPorCanal-1);
-	}
-
-	//Se conserva asignaciones actuales de operadores que no solicitan asignacion
-	int InfraccionesAAsignacionesOperadoresNoSolicitanAsignacion = 0;
-	for(int i=0; i<N; i++)
-	{
-	
-		//Buscar indice
-		int indice = -1;
-		
-		for(int j=0; j<NnI; j++)
-		{
-			if(Opt[i] == OppNoOpi[j])
-			{
-				indice = j;
-			}
-		}
-		
-		if(indice>=0)
-		{
-
-			int indiceAsignaciones = -1;
-			for(int j=0; j<P; j++)
-			{
-				if(Opt[i] == Opp[j])
-				{
-					indiceAsignaciones = j;
-				}
-			}	
-			if(indiceAsignaciones != -1)
-			{
-				for(int j=0; j<C; j++)
-				{
-					char a = in.at(i*C+j);
-					char b = asignacionesActuales.at(indiceAsignaciones*C+j);	
-					if(a != b) InfraccionesAAsignacionesOperadoresNoSolicitanAsignacion++;
-				}	
-				
-			}
-		
-		}
-		
-	}
-
-	//Conservar asignaciones actuales operadores que solicitan asignacion
-	int InfraccionesAAsignacionesOperadoresSolicitanAsignacion = 0;
-	for(int i=0; i<N; i++)
-	{
-		//Buscar indice
-		int indice = -1;
-		
-		
-		for(int j=0; j<NI; j++)
-		{
-			if(Opt[i] == OppOpi[j])
-			{
-				indice = j;
-			}
-		}
-		
-		if(indice>=0)
-		{
-			int indiceAsignaciones = -1;
-
-			for(int j=0; j<P; j++)
-			{
-				if(Opt[i] == Opp[j])
-				{
-					indiceAsignaciones = j;
-				}
-			}	
-			
-		
-			if(indiceAsignaciones != -1)
-			{
-				
-				for(int j=0; j<C; j++)
-				{			
-					char a = in.at(i*C+j);
-					char b = asignacionesActuales.at(indiceAsignaciones*C+j);
-							
-					if(a != b && b=='1') InfraccionesAAsignacionesOperadoresSolicitanAsignacion++;
-				}	
-				
-			}
-		
-		}		
-	}
-
-	//Cada operador que no tiene asignacion actualmente recibe lo que solicita
-	int InfraccionesAAsignacionNoTieneAsignacion = 0;
-	for(int i=0; i<N; i++)
-	{
-		//Buscar indice
-		int indice = -1;
-		
-		for(int j=0; j<InN; j++)
-		{
-			if(Opt[i] == OpiNoOpp[j])
-			{
-				indice = i;
-			}
-		}
-		if(indice >= 0)
-		{		
-			int indiceReq = -1;
-			for(int j=0; j<T; j++)
-			{
-				if(Opt[indice]==Opi[j])
-				{
-					indiceReq = j;
-				}
-			}
-				
-			int numeroCanalesAsignados = 0;
-			for(int j=0; j<C; j++)
-			{
-				if(in.at(indice*C+j) == '1')
-				{
-					numeroCanalesAsignados++;
-				}
-			}
-			if(numeroCanalesAsignados!=Req[indiceReq]) InfraccionesAAsignacionNoTieneAsignacion+=abs(numeroCanalesAsignados-Req[indiceReq]);	
-
-		}
-		
-	}
-
-	//Cada operador que tiene asignacion actualmente recibe lo que solicita más lo que tenia
-	int InfraccionesAAsignacionTieneAsignacion = 0;
-	for(int i=0; i<N; i++)
-	{
-		
-		//Buscar indice
-		int indice = -1;
-		
-		for(int j=0; j<NI; j++)
-		{
-			if(Opt[i] == OppOpi[j])
-			{
-				indice = i;
-			}
-		}
-		
-		if(indice >= 0)
-		{
-			int numeroCanalesAsignados = 0;
-			
-			//Calcular indice de requerimientos
-			int indiceReq = -1;
-			for(int j=0; j<T; j++)
-			{
-				if(Opt[indice]==Opi[j])
-				{
-					indiceReq = j;
-				}
-			}
-			
-			//Calcular indice de asignaciones
-			int numeroCanalesYaAsignados = 0;
-			
-			int indiceAsignaciones = -1;
-			for(int k=0; k<P; k++){
-				if(Opt[indice] == Opp[k])
-				{
-					indiceAsignaciones = k;
-				}
-			}
-			//Calcular numero de canales usados
-			
-			if(indiceAsignaciones!=-1)
-			{
-				
-				for(int j=0; j<C; j++)
-				{
-
-					if(asignacionesActuales.at(indiceAsignaciones*C+j) == '1')
-					{
-						numeroCanalesYaAsignados++;
-					}
-				}
-				
-			}
-
-			
-			//Calcular numero de canales asignados
-			for(int j=0; j<C; j++)
-			{
-				if(in.at(indice*C+j) == '1')
-				{
-					numeroCanalesAsignados++;
-				}
-			}
-			if(numeroCanalesAsignados!=(Req[indiceReq]+numeroCanalesYaAsignados)) InfraccionesAAsignacionTieneAsignacion+=abs(numeroCanalesAsignados-(Req[indiceReq]+numeroCanalesYaAsignados));			
-
-		}
-	}	
-	//Tope operadores
-	int InfraccionesATopeOperadores = 0;
-	for(int i=0; i<N; i++)
-	{
-		int numeroCanalesAsignados = 0;
-		for(int j=0; j<C; j++)
-		{
-			if(in.at(i*C+j) == '1')
-			{
-				numeroCanalesAsignados++;
-			}
-		}
-		if(numeroCanalesAsignados>Tope) InfraccionesATopeOperadores++;			
-	}	
-
-	//SeparacionMinimaExigida
-	
-	int InfraccionesASeparacion = 0;
-	
-	//Canales
-	for(int i=0; i<C; i++)
-	{
-		//Operadores
-		for(int j=0; j<N; j++)
-		{		
-			bool esta = false;
-			
-			for(int k=0; k<T; k++)
-			{
-				if(Opt[j]==Opi[k])
-				{
-					esta = true;
-					k=T;
-				}
-			}
-			if(esta)
-			{
-				for(int p=0; p<N; p++)
-				{										
-					//Mirar canales vecinos
-					if(p!=j)
-					{
-						for(int k=1; k<=Sep; k++)
-						{
-							//Si esta asignado mirar
-							if(in.at(j*C+i) == '1')
-							{
-								if((i+k)<C)
-								{
-									if(in.at(p*C+(i+k))== '1') InfraccionesASeparacion++;
-								}
-								
-								if((i-k)>=0)
-								{
-									if(in.at(p*C+(i-k))== '1') InfraccionesASeparacion++;
-								}				
-							}
-						
-						}					
-						
-					}
-
-					
-				}
-				
-			} 
-			
-		}
-			
-	}
-	
-	return InfraccionesAnumeroOperadoresPorCanal+InfraccionesAAsignacionesOperadoresNoSolicitanAsignacion+InfraccionesAAsignacionNoTieneAsignacion+InfraccionesAAsignacionesOperadoresSolicitanAsignacion+InfraccionesAAsignacionTieneAsignacion+InfraccionesATopeOperadores+InfraccionesASeparacion;
+Entrada leerEntrada(const std::string& ruta) {
+    std::ifstream archivo(ruta);
+    if (!archivo) throw std::runtime_error("no se puede abrir la entrada " + ruta);
+    Lector l(archivo);
+    Entrada e;
+    e.C = l.entero();
+    int P = l.entero(), T = l.entero(), N = l.entero(), NnI = l.entero(), NI = l.entero(), InN = l.entero();
+    if (e.C <= 0 || P < 0 || T < 0 || N <= 0 || NnI < 0 || NI < 0 || InN < 0)
+        throw std::runtime_error("tamanos invalidos en la entrada");
+    e.opp = l.lista(P, true);
+    e.opi = l.lista(T, false);
+    e.req = l.lista(T, false);
+    e.opt = l.lista(N, false);
+    e.oppNoOpi = l.lista(NnI, true);
+    e.oppOpi = l.lista(NI, true);
+    e.opiNoOpp = l.lista(InN, true);
+    if (P == 0) l.palabra();
+    else e.asignacionesActuales = bits(l, static_cast<std::size_t>(e.C) * P, "asignaciones actuales");
+    e.enSubdivisiones = bits(l, e.C, "subdivisiones");
+    e.reservados = bits(l, e.C, "reservados");
+    e.inutilizados = bits(l, e.C, "inutilizados");
+    e.banda = l.entero();
+    e.rango = l.entero();
+    e.sep = l.entero();
+    e.tope = l.entero();
+    e.tipoLugar = l.entero();
+    e.idLugar = l.entero();
+    return e;
 }
 
-void leerArchivo(string nombreArchivoEntrada)
-{
-	FILE * ArchivoDeEntrada;	
-	ArchivoDeEntrada = fopen(nombreArchivoEntrada.c_str(), "r");
-	//Numero de canales
-	fscanf(ArchivoDeEntrada, "%d", &C); 
-	
-	//Numero de operadores presentes
-	fscanf(ArchivoDeEntrada, "%d", &P); 
-	
-	//Numero de operadores que solicitan asignacion Opi
-	fscanf(ArchivoDeEntrada, "%d", &T); 
+class Problema {
+public:
+    Problema(const Entrada& e, const Parametros& p) : e_(e), p_(p), C_(e.C), T_(static_cast<int>(e.opt.size())) {
+        for (std::size_t k = 0; k < e.opp.size(); ++k) indicePresente_[e.opp[k]] = static_cast<int>(k);
+        for (std::size_t k = 0; k < e.opi.size(); ++k) requerimiento_[e.opi[k]] = e.req[k];
+    }
 
-	//Numero total de operadores Opt
-	fscanf(ArchivoDeEntrada, "%d", &N);
+    int longitud() const { return C_ * T_; }
 
-	//Numero de operadores presentes que no solicitan asignacion OppNoOpi
-	fscanf(ArchivoDeEntrada, "%d", &NnI);
+    bool solicita(int i) const { return requerimiento_.count(e_.opt[i]) > 0; }
 
-	//Numero de operadores que solicitan asignacion y están presentes OppOpi
-	fscanf(ArchivoDeEntrada, "%d", &NI);
+    int actual(int i, int c) const {
+        auto it = indicePresente_.find(e_.opt[i]);
+        if (it == indicePresente_.end()) return 0;
+        return e_.asignacionesActuales[it->second * C_ + c] == '1';
+    }
 
-	//Numero de operadores que no están presentes y solicitan asignacion OpiNoOpp
-	fscanf(ArchivoDeEntrada, "%d", &InN);
-	
-	//Operadores presentes
-	Opp = new int[P];
-	
-	//Variable auxiliar
-	int aux;
-	
-	for(int i=0; i<P; i++)
-	{
-		fscanf(ArchivoDeEntrada, "%d", &Opp[i]); 
-	}
-	
-	if(P==0) fscanf(ArchivoDeEntrada, "%d", &aux); 
-	
-	//Operadores de entrada
-	Opi = new int[T];
-	
-	for(int i=0; i<T; i++)
-	{
-		fscanf(ArchivoDeEntrada, "%d", &Opi[i]); 
-	}
-	
-	//Requerimientos
-	Req = new int[T];
-	
-	for(int i=0; i<T; i++)
-	{
-		fscanf(ArchivoDeEntrada, "%d", &Req[i]); 
-	}
-	
-	//Operadores totales
-	Opt = new int[N];
-	for(int i=0; i<N; i++)
-	{
-		fscanf(ArchivoDeEntrada, "%d", &Opt[i]); 
-	}
-	
-	//Operadores presentes que no son de entrad
-	OppNoOpi = new int[NnI];
-	for(int i=0; i<NnI; i++)
-	{
-		fscanf(ArchivoDeEntrada, "%d", &OppNoOpi[i]); 
-	}
-	if(NnI==0) fscanf(ArchivoDeEntrada, "%d", &aux); 
-	//Operaradores de presentes que son de entrada
-	OppOpi = new int[NI];
-	for(int i=0; i<NI; i++)
-	{
-		fscanf(ArchivoDeEntrada, "%d", &OppOpi[i]); 
-	}
-	if(NI==0) fscanf(ArchivoDeEntrada, "%d", &aux); 
-	//Operadores de entrada que no son presentes
-	OpiNoOpp = new int[InN];
-	for(int i=0; i<InN; i++)
-	{
-		fscanf(ArchivoDeEntrada, "%d", &OpiNoOpp[i]); 
-	}
-	if(InN==0) fscanf(ArchivoDeEntrada, "%d", &aux); 
-	//Asignaciones actuales
-	char * asiAct = new char[C*P];
-	fscanf(ArchivoDeEntrada, "%s", asiAct); 
-	asignacionesActuales = (string)asiAct;
+    bool presente(int i) const { return indicePresente_.count(e_.opt[i]) > 0; }
 
-	//Canales asignados en subdivisiones territoriales
-	char * asiEnSub = new char[C];	
-	fscanf(ArchivoDeEntrada, "%s", asiEnSub); 
-	EnSubDivisiones = (string)asiEnSub;
+    int bit(const std::string& s, int i, int c) const { return s[i * C_ + c] == '1'; }
 
-	//Canales reservados
-	char * reser = new char[C];
-	fscanf(ArchivoDeEntrada, "%s", reser); 
-	Reservado = (string)reser;
+    Costos costos(const std::string& s) const {
+        Costos k;
+        int cambios = 0;
+        for (int i = 0; i < T_; ++i) {
+            if (!solicita(i)) continue;
+            for (int c = 0; c < C_ - 1; ++c) cambios += bit(s, i, c) != bit(s, i, c + 1);
+            cambios += bit(s, i, C_ - 1);
+        }
+        k.bloques = (cambios + 1) / 2;
 
-	//Canales inutilizados
-	char * inut = new char[C];
-	fscanf(ArchivoDeEntrada, "%s", inut); 
-	Reservado = (string)reser;
+        int mayor = 0, racha = 0;
+        for (int c = 0; c < C_; ++c) {
+            int ocupado = e_.enSubdivisiones[c] == '1';
+            for (int i = 0; i < T_; ++i) ocupado += bit(s, i, c);
+            racha = ocupado < 1 ? racha + 1 : 0;
+            mayor = std::max(mayor, racha);
+        }
+        k.difBloqueLibre = C_ - mayor;
 
-	fscanf(ArchivoDeEntrada, "%d", &BandaDeFrecuencia); 
-	fscanf(ArchivoDeEntrada, "%d", &RangoDeFrecuencia); 
-	fscanf(ArchivoDeEntrada, "%d", &Sep); 
-	fscanf(ArchivoDeEntrada, "%d", &Tope); 
-	fscanf(ArchivoDeEntrada, "%d", &tipoAsignacionGeografica); 
-	fscanf(ArchivoDeEntrada, "%d", &idAsignacionGeografica); 
-	fclose(ArchivoDeEntrada);
+        std::set<int> marcados;
+        for (int i = 0; i < T_ && e_.sep > 0; ++i) {
+            for (int c = 0; c < C_ - 1; ++c) {
+                if (bit(s, i, c) == 1 && bit(s, i, c + 1) == 0)
+                    for (int d = 1; d <= e_.sep && c + d < C_; ++d) marcados.insert(c + d);
+                if (bit(s, i, c) == 0 && bit(s, i, c + 1) == 1)
+                    for (int d = 0; d < e_.sep && c - d >= 0; ++d) marcados.insert(c - d);
+            }
+        }
+        k.inutilizados = static_cast<int>(marcados.size());
+        k.total = p_.pesoBloques * k.bloques + p_.pesoBloqueLibre * k.difBloqueLibre + p_.pesoInutilizados * k.inutilizados;
+        return k;
+    }
 
+    int violaciones(const std::string& s) const {
+        int nre = 0;
+        for (int c = 0; c < C_; ++c) {
+            int usados = e_.enSubdivisiones[c] == '1';
+            int deSolicitantes = 0;
+            for (int i = 0; i < T_; ++i) {
+                usados += bit(s, i, c);
+                if (solicita(i)) deSolicitantes += bit(s, i, c);
+            }
+            if (usados > 1) nre += usados - 1;
+            if ((e_.reservados[c] == '1' || e_.inutilizados[c] == '1') && deSolicitantes > 0) nre += deSolicitantes;
+        }
+        for (int i = 0; i < T_; ++i) {
+            int asignados = 0, previos = 0;
+            for (int c = 0; c < C_; ++c) {
+                int a = bit(s, i, c), b = actual(i, c);
+                asignados += a;
+                previos += b;
+                if (presente(i) && !solicita(i) && a != b) ++nre;
+                if (presente(i) && solicita(i) && b == 1 && a == 0) ++nre;
+            }
+            if (solicita(i)) {
+                int esperado = requerimiento_.at(e_.opt[i]) + (presente(i) ? previos : 0);
+                nre += std::abs(asignados - esperado);
+                if (asignados > e_.tope) ++nre;
+                for (int j = 0; j < T_; ++j) {
+                    if (j == i) continue;
+                    for (int c = 0; c < C_; ++c) {
+                        if (!bit(s, i, c)) continue;
+                        for (int d = 1; d <= e_.sep; ++d) {
+                            if (c - d >= 0 && bit(s, j, c - d)) ++nre;
+                            if (c + d < C_ && bit(s, j, c + d)) ++nre;
+                        }
+                    }
+                }
+            }
+        }
+        return nre;
+    }
+
+    Evaluado evaluar(const std::string& s) const {
+        Evaluado ev;
+        ev.individuo = s;
+        ev.violaciones = violaciones(s);
+        ev.costos = costos(s);
+        ev.aptitud = 10000LL * T_ * C_ * ev.violaciones + ev.costos.total;
+        return ev;
+    }
+
+private:
+    const Entrada& e_;
+    const Parametros& p_;
+    int C_, T_;
+    std::map<int, int> indicePresente_;
+    std::map<int, int> requerimiento_;
+};
+
+bool mejor(const Evaluado& a, const Evaluado& b) { return a.aptitud < b.aptitud; }
+
+// Sigma truncation con 1.5 desviaciones sobre la aptitud normalizada.
+std::vector<Evaluado> truncar(const std::vector<Evaluado>& ordenada) {
+    double maximo = static_cast<double>(std::max<long long>(1, ordenada.back().aptitud));
+    double media = 0;
+    for (const auto& ev : ordenada) media += ev.aptitud / maximo;
+    media /= ordenada.size();
+    double varianza = 0;
+    for (const auto& ev : ordenada) varianza += std::pow(ev.aptitud / maximo - media, 2);
+    varianza /= std::max<std::size_t>(1, ordenada.size() - 1);
+    double corte = media + 1.5 * std::sqrt(varianza);
+    std::vector<Evaluado> quedan;
+    for (const auto& ev : ordenada)
+        if (ev.aptitud / maximo <= corte) quedan.push_back(ev);
+    if (quedan.empty()) quedan.push_back(ordenada.front());
+    return quedan;
 }
 
-int main(int argc, char* argv[])
-{
-	string nombreArchivoEntrada="";
-	string nombreArchivoSalida="";
-	
+// Ruleta con P punteros r_j = (r + j - 1) / P sobre pesos que favorecen la menor aptitud.
+std::vector<std::string> ruleta(const std::vector<Evaluado>& candidatos, int P, std::mt19937& gen) {
+    long long peor = 0;
+    for (const auto& ev : candidatos) peor = std::max(peor, ev.aptitud);
+    std::vector<double> acumulado;
+    double total = 0;
+    for (const auto& ev : candidatos) {
+        total += static_cast<double>(peor - ev.aptitud) + 1.0;
+        acumulado.push_back(total);
+    }
+    std::uniform_real_distribution<double> u(0.0, 1.0);
+    double r = u(gen);
+    std::vector<std::string> elegidos;
+    std::size_t k = 0;
+    for (int j = 1; j <= P; ++j) {
+        double puntero = (r + j - 1) / P * total;
+        while (k + 1 < acumulado.size() && acumulado[k] < puntero) ++k;
+        elegidos.push_back(candidatos[k].individuo);
+    }
+    std::shuffle(elegidos.begin(), elegidos.end(), gen);
+    return elegidos;
+}
 
-	try{
-		for(int i=1; i<argc; i+=2){
-			string aux = string(argv[i]);
-			
-		
-			if(aux==string("-i"))
-			{
-				nombreArchivoEntrada = string(argv[i+1]);
-			}
-			
-			if(aux==string("-o"))
-			{
-				nombreArchivoSalida = string(argv[i+1]);				
-			}
-			
-			if(aux==string("-t"))
-			{
-				tiempoEjecucion = atoi(argv[i+1]);				
-			}
-			if(aux==string("-s"))
-			{
-				numeroSoluciones = atoi(argv[i+1]);				
-			}		
-				
-					
-			if(aux==string("-pb"))
-			{
-				pesoNumeroBloques=atoi(argv[i+1]);
-				
-			}
-			
-			if(aux==string("-pn"))
-			{
-				pesoNumeroCanalesInutilizados=atoi(argv[i+1]);
-				
-			}
-			
-			if(aux==string("-pd"))
-			{
-				pesoDiferenciaMaxBloqueLibre=atoi(argv[i+1]);
-			}
-			
-			if(aux==string("-n"))
-			{
-				numeroDeVecesEjecuta=atoi(argv[i+1]);
-			}	
-					
-			if(aux==string("-p"))
-			{
-				totalPoblacion=atoi(argv[i+1]);
-			}
-			
-			if(aux==string("-ec"))
-			{
-				probabilidadCruce=(double)atoi(argv[i+1])/100;
-			}
-				
-			if(aux==string("-em"))
-			{
-				probabilidadMutacion=(double)atoi(argv[i+1])/100;
-			}				
-		}
-	}
-	catch(...)
-	{
-			cout << "Problema al leer los argumentos de entrada" << endl;
-	}
+std::vector<Evaluado> ejecutar(const Problema& problema, const Parametros& p, std::mt19937& gen) {
+    const int L = problema.longitud();
+    std::uniform_int_distribution<int> moneda(0, 1);
+    std::uniform_real_distribution<double> u(0.0, 1.0);
+    std::uniform_int_distribution<int> posicion(0, L - 1);
 
-	leerArchivo(nombreArchivoEntrada);
+    std::vector<Evaluado> poblacion;
+    for (int i = 0; i < p.poblacion; ++i) {
+        std::string s(L, '0');
+        for (auto& b : s) b = moneda(gen) ? '1' : '0';
+        poblacion.push_back(problema.evaluar(s));
+    }
+    const auto inicio = std::chrono::steady_clock::now();
+    auto transcurrido = [&] {
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicio).count();
+    };
+    do {
+        std::sort(poblacion.begin(), poblacion.end(), mejor);
+        auto seleccion = ruleta(truncar(poblacion), p.poblacion, gen);
+        std::vector<Evaluado> hijos;
+        for (std::size_t i = 0; i + 1 < seleccion.size() && static_cast<int>(hijos.size()) < p.poblacion; i += 2) {
+            if (u(gen) > p.cruce || L < 2) continue;
+            int punto = 1 + static_cast<int>(u(gen) * (L - 1));
+            punto = std::min(punto, L - 1);
+            std::string a = seleccion[i].substr(0, punto) + seleccion[i + 1].substr(punto);
+            std::string b = seleccion[i + 1].substr(0, punto) + seleccion[i].substr(punto);
+            for (std::string* h : {&a, &b}) {
+                if (u(gen) <= p.mutacion) {
+                    int k = posicion(gen);
+                    (*h)[k] = (*h)[k] == '1' ? '0' : '1';
+                }
+                if (static_cast<int>(hijos.size()) < p.poblacion) hijos.push_back(problema.evaluar(*h));
+            }
+        }
+        std::vector<Evaluado> siguiente = hijos;
+        for (std::size_t i = 0; static_cast<int>(siguiente.size()) < p.poblacion && i < poblacion.size(); ++i)
+            siguiente.push_back(poblacion[i]);
+        poblacion.swap(siguiente);
+    } while (transcurrido() < p.tiempoMs);
+    std::sort(poblacion.begin(), poblacion.end(), mejor);
+    return poblacion;
+}
 
-	FILE * ArchivoDeSalida;
-	ArchivoDeSalida = fopen(nombreArchivoSalida.c_str(), "w");	
-	
-	//scanf(ArchivoDeEntrada,"%d",&numeroVariables);
-	
-	vector<string> poblacion;
-	vector <pair<string,pair<int, vector<int> > > > poblacionFinalConCostos;
-	vector <int> numeroGeneracionesPorIteracion;
-	
-	srand ( time(NULL) );
-	for(int veces=0; veces<numeroDeVecesEjecuta; veces++)
-	{
-		//Generar poblacion inicial
-		for(int i=0; i<totalPoblacion; i++)
-		{
-			string individuo = "";
-			for(int j=0; j<C*N; j++)
-			{
-				int aux = rand()%2;			
-				string s;
-				stringstream out;
-				out << aux;
-				individuo+=out.str();
-			}						
-			poblacion.push_back(individuo);
-				
-		}
-		
-		//Iterar
-		bool detener = false;
-		clock_t t_ini, t_fin;
-		
-		t_ini = clock();
-		
-		
-		while(!detener)
-		{
-			//Funcion aptitud
-			vector <pair<string, int> > funcionEvaluacion;
-			
-			for(unsigned int j=0; j<poblacion.size(); j++)
-			{
-				string individuo = poblacion.at(j);
-				
-				int aptitudPorIndividuo = C*1000*(calcularInfraccionesARestricciones(individuo)+1)+calcularCostos(individuo).at(3);
-				//int aptitudPorIndividuo = (calcularInfraccionesARestricciones(individuo));
-				funcionEvaluacion.push_back(pair<string,int>(poblacion.at(j),aptitudPorIndividuo));
-			}
-			sort(funcionEvaluacion.begin(),funcionEvaluacion.end(),ordenar);
+void escribirSalida(const Entrada& e, const Parametros& p, const std::vector<Evaluado>& finales, double segundos) {
+    std::ofstream out(p.salida);
+    if (!out) throw std::runtime_error("no se puede escribir la salida " + p.salida);
+    const int n = std::min<int>(p.soluciones, static_cast<int>(finales.size()));
+    out << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<solutions>\n\t<head solution=\"noOptima\">\n";
+    out << "\t\t<geograficAssignationType>" << e.tipoLugar << "</geograficAssignationType>\n";
+    out << "\t\t<geograficAssignationID>" << e.idLugar << "</geograficAssignationID>\n";
+    out << "\t\t<frequencyBand>" << e.banda << "</frequencyBand>\n";
+    out << "\t\t<frequencyRank>" << e.rango << "</frequencyRank>\n";
+    out << "\t\t<channelsNumber>" << e.C << "</channelsNumber>\n";
+    out << "\t\t<operatorsNumber>" << e.opt.size() << "</operatorsNumber>\n";
+    out << "\t\t<channelSeparation>" << e.sep << "</channelSeparation>\n";
+    out << "\t\t<numberOperatorPerChannel>1</numberOperatorPerChannel>\n";
+    out << "\t\t<numSolutions>" << n << "</numSolutions>\n";
+    out << "\t\t<executionTime>" << segundos << "</executionTime>\n\t</head>\n";
+    for (int s = 0; s < n; ++s) {
+        const auto& ev = finales[s];
+        out << "\t<solution id=\"" << s << "\">\n\t\t<costs>\n";
+        out << "\t\t\t<violations>" << ev.violaciones << "</violations>\n";
+        out << "\t\t\t<blocksNumber>" << ev.costos.bloques << "</blocksNumber>\n";
+        out << "\t\t\t<difChannelNumberMaxBlockFree>" << ev.costos.difBloqueLibre << "</difChannelNumberMaxBlockFree>\n";
+        out << "\t\t\t<channelNumberUseless>" << ev.costos.inutilizados << "</channelNumberUseless>\n";
+        out << "\t\t\t<totalCost>" << ev.costos.total << "</totalCost>\n\t\t</costs>\n\t\t<report>\n";
+        for (std::size_t i = 0; i < e.opt.size(); ++i) {
+            out << "\t\t\t<operator name=\"" << e.opt[i] << "\">\n\t\t\t\t<channels>\n";
+            for (int c = 0; c < e.C; ++c)
+                out << "\t\t\t\t\t<channel ID=\"" << c + 1 << "\">" << ev.individuo[i * e.C + c] << "</channel>\n";
+            out << "\t\t\t\t</channels>\n\t\t\t</operator>\n";
+        }
+        out << "\t\t</report>\n\t</solution>\n";
+    }
+    out << "</solutions>\n";
+}
 
-			vector <pair<string, double> > funcionAptitud;
+int entero(const std::string& valor, const std::string& nombre) {
+    try {
+        std::size_t usado = 0;
+        int v = std::stoi(valor, &usado);
+        if (usado != valor.size()) throw std::invalid_argument(nombre);
+        return v;
+    } catch (const std::exception&) {
+        throw std::runtime_error("valor invalido para " + nombre + ": " + valor);
+    }
+}
 
-			int max = funcionEvaluacion.at(funcionEvaluacion.size()-1).second;
+Parametros leerParametros(int argc, char* argv[]) {
+    Parametros p;
+    std::vector<std::pair<std::string, std::string>> pares;
+    for (int i = 1; i < argc; ++i) {
+        std::string a = argv[i];
+        auto igual = a.find('=');
+        if (a.rfind("--", 0) == 0 && igual != std::string::npos) {
+            pares.emplace_back(a.substr(2, igual - 2), a.substr(igual + 1));
+        } else if (a.rfind("-", 0) == 0 && i + 1 < argc) {
+            pares.emplace_back(a.substr(a.rfind("--", 0) == 0 ? 2 : 1), argv[++i]);
+        } else {
+            throw std::runtime_error("argumento no reconocido: " + a);
+        }
+    }
+    for (const auto& [clave, valor] : pares) {
+        if (clave == "file" || clave == "f" || clave == "i") p.entrada = valor;
+        else if (clave == "o") p.salida = valor;
+        else if (clave == "tm") p.tiempoMs = entero(valor, clave);
+        else if (clave == "t") p.tiempoMs = 1000.0 * entero(valor, clave);
+        else if (clave == "ns" || clave == "s") p.soluciones = entero(valor, clave);
+        else if (clave == "pnb" || clave == "pb") p.pesoBloques = entero(valor, clave);
+        else if (clave == "psm" || clave == "pd") p.pesoBloqueLibre = entero(valor, clave);
+        else if (clave == "pnc" || clave == "pn") p.pesoInutilizados = entero(valor, clave);
+        else if (clave == "n") p.ejecuciones = entero(valor, clave);
+        else if (clave == "p") p.poblacion = entero(valor, clave);
+        else if (clave == "ec") p.cruce = entero(valor, clave) / 100.0;
+        else if (clave == "em") p.mutacion = entero(valor, clave) / 100.0;
+        else if (clave == "seed") { p.semilla = static_cast<unsigned>(entero(valor, clave)); p.semillaFija = true; }
+        else throw std::runtime_error("parametro desconocido: " + clave);
+    }
+    if (p.entrada.empty() || p.salida.empty()) throw std::runtime_error("faltan --file y --o");
+    if (p.poblacion < 2 || p.ejecuciones < 1 || p.soluciones < 1 || p.tiempoMs < 0)
+        throw std::runtime_error("poblacion >= 2, ejecuciones >= 1, soluciones >= 1 y tiempo >= 0");
+    if (p.cruce < 0 || p.cruce > 1 || p.mutacion < 0 || p.mutacion > 1)
+        throw std::runtime_error("las probabilidades van de 0 a 100");
+    return p;
+}
 
-			for(unsigned int j=0; j<funcionEvaluacion.size(); j++)
-			{
-				funcionAptitud.push_back(pair<string,double>(funcionEvaluacion.at(j).first,(double)funcionEvaluacion.at(j).second/max));
-			}
-			//Calcular media
-			double media = 0.;
-			for(unsigned int j=0; j<funcionAptitud.size(); j++)
-			{
-				media += (double)funcionAptitud.at(j).second;
-			}
-				
-			media/=poblacion.size();
-			double desviacion = 0.;
-			for(unsigned int j=0; j<funcionAptitud.size(); j++)
-			{
-				desviacion += (double)pow(media-funcionAptitud.at(j).second,2.);
-			}
-					
-			desviacion/=(funcionAptitud.size()-1);
-			desviacion = sqrt(desviacion);
-			//Sigma
-			double sigma = media + 1.5*desviacion;
-			
-			//Selección individuos cuya desviación estándar con sigma truncation de un solo lado
-			vector<string> individuosParaCruce;		
-		
-			for(unsigned int j=0; j<funcionAptitud.size(); j++)
-			{
-				if(funcionAptitud.at(j).second>sigma) break;
-				else individuosParaCruce.push_back(funcionAptitud.at(j).first);
-			}		
-			//Cruce	
-				
-			vector<string> hijos;
-			
-			for(unsigned i=0; i<individuosParaCruce.size(); i=i+2)
-			{
-				double generarCruce = rand() / (double)RAND_MAX;
+}  // namespace
 
-				if(generarCruce<=probabilidadCruce && (i+1)<individuosParaCruce.size())
-				{
-					int numeroHijo1 = 0;
-					
-					double porcentajeHijos = rand() / (double)RAND_MAX;
-					numeroHijo1 = N*C*porcentajeHijos;
-					
-					if(numeroHijo1 == 0) numeroHijo1++;				
-					if(numeroHijo1 == N*C) numeroHijo1--;					
-
-					string hijo1 = individuosParaCruce.at(i).substr(0,numeroHijo1)+individuosParaCruce.at(i+1).substr(numeroHijo1,C*N);	
-					string hijo2 = individuosParaCruce.at(i).substr(numeroHijo1,C*N)+individuosParaCruce.at(i+1).substr(0,numeroHijo1);				
-					hijos.push_back(hijo1);
-					hijos.push_back(hijo2);
-				}
-			}
-			//Mutación
-			for(unsigned int i=0; i<hijos.size(); i++)
-			{
-				double probabilidadCalculada = rand() / (double)RAND_MAX;
-				
-				if(probabilidadCalculada <= probabilidadMutacion)
-				{
-					int posicionMuta = rand() %(C*N);
-					string mutar = hijos.at(i);
-					
-					char elemento = mutar.at(posicionMuta);
-					
-					if(elemento=='1') elemento = '0';
-					else elemento = '1';
-					mutar[posicionMuta]=elemento;
-					hijos[i]=mutar;	
-					
-				}
-			}
-			 
-			/*
-			 * Reemplazo por inserción se reemplazan peores padres por hijos
-			 */
-
-			poblacion.clear();
-			
-			//Se ingresan los hijos
-			for(unsigned int i=0; i<hijos.size(); i++)
-			{
-				poblacion.push_back(hijos.at(i));
-			}
-			
-			//En los espacios resultantes se ingresan los mejores padres
-			for(unsigned int i=hijos.size(); i<(unsigned)totalPoblacion; i++)
-			{
-				poblacion.push_back(funcionEvaluacion.at(i-hijos.size()).first);
-			}
-			
-			t_fin = clock();
-			secs = (double)(t_fin - t_ini) / CLOCKS_PER_SEC;
-			if(secs>tiempoEjecucion) detener=true;			
-
-		}				
-	
-		for(unsigned int j=0; j<poblacion.size(); j++)
-		{
-			string individuo = poblacion.at(j);
-			
-			int infracciones = calcularInfraccionesARestricciones(individuo);
-			poblacionFinalConCostos.push_back(pair<string,pair<int,vector <int> > >(poblacion.at(j),pair<int,vector <int> >(infracciones,calcularCostos(individuo))));
-		}		
-	}
-	sort(poblacionFinalConCostos.begin(),poblacionFinalConCostos.end(),ordenarFinal);
-	
-	fprintf(ArchivoDeSalida,"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-	fprintf(ArchivoDeSalida,"<solutions authorXML=\"Carlos Andrés Delgado Saavedra\" >\n");
-	
-
-	fprintf(ArchivoDeSalida,"\t<head solution=\"noOptima\">\n");
-	fprintf(ArchivoDeSalida,"%s%d%s","\t\t<geograficAssignationType>",tipoAsignacionGeografica,"</geograficAssignationType>\n");
-	fprintf(ArchivoDeSalida,"%s%d%s","\t\t<geograficAssignationID>",idAsignacionGeografica,"</geograficAssignationID>\n");
-	fprintf(ArchivoDeSalida,"%s%d%s","\t\t<frequencyBand>",BandaDeFrecuencia,"</frequencyBand>\n");
-	fprintf(ArchivoDeSalida,"%s%d%s","\t\t<frequencyRank>",RangoDeFrecuencia,"</frequencyRank>\n");
-	fprintf(ArchivoDeSalida,"%s%d%s","\t\t<channelsNumber>",C,"</channelsNumber>\n");
-	fprintf(ArchivoDeSalida,"%s%d%s","\t\t<operatorsNumber>",N,"</operatorsNumber>\n");
-	fprintf(ArchivoDeSalida,"%s%d%s","\t\t<channelSeparation>",Sep,"</channelSeparation>\n");
-	fprintf(ArchivoDeSalida,"%s%d%s","\t\t<numberOperatorPerChannel>",1,"</numberOperatorPerChannel>\n");
-	fprintf(ArchivoDeSalida,"%s%s%s","\t\t<considerTop>","true","</considerTop>\n");
-	fprintf(ArchivoDeSalida,"%s%s%s","\t\t<staticAssignation>","true","</staticAssignation>\n");
-	fprintf(ArchivoDeSalida,"%s%s%s","\t\t<considerSeparation>","true","</considerSeparation>\n");
-	fprintf(ArchivoDeSalida,"%s%d%s","\t\t<numSolutions>",numeroSoluciones,"</numSolutions>\n");
-	fprintf(ArchivoDeSalida,"%s%f%s","\t\t<executionTime>",secs,"</executionTime>\n");
-	fprintf(ArchivoDeSalida,"\t</head>\n");
-		
-	for(int i=0; i<numeroSoluciones; i++)
-	{
-		fprintf(ArchivoDeSalida,"%s%d%s","\t<solution id=\"",i,"\">\n");
-		
-		fprintf(ArchivoDeSalida,"%s","\t\t<costs>\n");		
-		fprintf(ArchivoDeSalida,"%s%d%s","\t\t\t<violations>",poblacionFinalConCostos.at(i).second.first,"</violations>\n");
-		fprintf(ArchivoDeSalida,"%s%d%s","\t\t\t<blocksNumber>",poblacionFinalConCostos.at(i).second.second.at(0),"</blocksNumber>\n");
-		fprintf(ArchivoDeSalida,"%s%d%s","\t\t\t<difChannelNumberMaxBlockFree>",poblacionFinalConCostos.at(i).second.second.at(1),"</difChannelNumberMaxBlockFree>\n");
-		fprintf(ArchivoDeSalida,"%s%d%s","\t\t\t<channelNumberUseless>",poblacionFinalConCostos.at(i).second.second.at(2),"</channelNumberUseless>\n");
-		fprintf(ArchivoDeSalida,"%s%d%s","\t\t\t<totalCost>",poblacionFinalConCostos.at(i).second.second.at(3),"</totalCost>\n");
-		fprintf(ArchivoDeSalida,"%s","\t\t</costs>\n");
-	
-		fprintf(ArchivoDeSalida,"%s","\t\t<report>\n");		
-	
-		for(int j=0; j<N; j++)
-		{
-			fprintf(ArchivoDeSalida,"%s%d%s","\t\t\t<operator name=\"",Opt[j],"\">\n");	
-			fprintf(ArchivoDeSalida,"%s","\t\t\t\t<channels>\n");	
-			for(int k=C*j; k<C+C*j; k++)
-			{
-				fprintf(ArchivoDeSalida,"%s%d%s","\t\t\t\t\t<channel ID=\"",k-C*j,"\"> ");	
-				fprintf(ArchivoDeSalida,"%c",poblacionFinalConCostos.at(i).first.at(k));
-				fprintf(ArchivoDeSalida,"%s"," </channel>\n");	
-			}
-			fprintf(ArchivoDeSalida,"%s","\t\t\t\t</channels>\n");	
-			fprintf(ArchivoDeSalida,"%s","\t\t\t</operator>\n");		
-		}
-		fprintf(ArchivoDeSalida,"%s","\t\t</report>\n");
-		fprintf(ArchivoDeSalida,"%s","\t</solution>\n");		
-		
-	}	
-	fprintf(ArchivoDeSalida,"%s","</solutions>\n");		
-
-	fclose(ArchivoDeSalida);
-	return 0;
+int main(int argc, char* argv[]) {
+    try {
+        Parametros p = leerParametros(argc, argv);
+        Entrada e = leerEntrada(p.entrada);
+        Problema problema(e, p);
+        std::mt19937 gen(p.semillaFija ? p.semilla : std::random_device{}());
+        const auto inicio = std::chrono::steady_clock::now();
+        std::vector<Evaluado> finales;
+        for (int k = 0; k < p.ejecuciones; ++k) {
+            auto poblacion = ejecutar(problema, p, gen);
+            finales.insert(finales.end(), poblacion.begin(), poblacion.end());
+        }
+        std::stable_sort(finales.begin(), finales.end(), mejor);
+        double segundos = std::chrono::duration<double>(std::chrono::steady_clock::now() - inicio).count();
+        escribirSalida(e, p, finales, segundos);
+    } catch (const std::exception& ex) {
+        std::cerr << "genetico: " << ex.what() << "\n";
+        return 2;
+    }
+    return 0;
 }

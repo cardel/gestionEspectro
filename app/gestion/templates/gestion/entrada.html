@@ -1,0 +1,34 @@
+{% extends "gestion/base.html" %}
+{% block titulo %}Entrada {{ entrada.nombre }}{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Entrada {{ entrada.nombre }}</h1>
+  <div class="btn-group">
+    <a class="btn btn-primary" href="{% url 'gestion:restricciones' %}?entrada={{ entrada.pk }}">Programación por restricciones</a>
+    <a class="btn btn-outline-primary" href="{% url 'gestion:genetico' %}?entrada={{ entrada.pk }}">Algoritmo genético</a>
+    <a class="btn btn-outline-secondary" href="{% url 'gestion:entrada_xml' entrada.pk %}">Descargar XML</a>
+  </div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-5"><div class="card h-100"><div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-7">Zona</dt><dd class="col-5">{{ tipo_lugar }} {{ inst.id_lugar }}</dd>
+      <dt class="col-7">Banda y rango</dt><dd class="col-5">{{ inst.banda }} / {{ inst.rango }}</dd>
+      <dt class="col-7">Número de canales (C)</dt><dd class="col-5">{{ inst.canales }}</dd>
+      <dt class="col-7">Separación mínima (Sep)</dt><dd class="col-5">{{ inst.separacion }}</dd>
+      <dt class="col-7">Tope por operador</dt><dd class="col-5">{{ inst.tope }}</dd>
+      <dt class="col-7">Operadores presentes (OPp)</dt><dd class="col-5">{{ inst.presentes|join:", "|default:"ninguno" }}</dd>
+    </dl>
+  </div></div></div>
+  <div class="col-lg-7"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">Requerimientos (Req)</h2>
+    <table class="table table-sm mb-0"><thead><tr><th>Operador</th><th>Canales</th><th>Máximo en subdivisiones (AP)</th></tr></thead><tbody>
+    {% for o, n, ap in requerimientos %}<tr><td>{{ o }}</td><td>{{ n }}</td><td>{{ ap }}</td></tr>{% endfor %}
+    </tbody></table>
+  </div></div></div>
+</div>
+<div class="card"><div class="card-body">
+  <h2 class="h6">Asignación actual del rango</h2>
+  {% include "gestion/_franja.html" %}
+</div></div>
+{% endblock %}
