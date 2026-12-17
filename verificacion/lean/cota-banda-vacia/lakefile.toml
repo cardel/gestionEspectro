@@ -1,0 +1,20 @@
+name = "cotaBandaVacia"
+defaultTargets = ["Statement", "Challenge", "Lemas", "Solution"]
+
+[leanOptions]
+autoImplicit = false
+
+# Solo Lean core: sin Mathlib.
+
+[[lean_lib]]
+name = "Statement"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Lemas"
+globs = ["Lemas.+"]
+
+[[lean_lib]]
+name = "Solution"
