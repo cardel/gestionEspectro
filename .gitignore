@@ -27,3 +27,4 @@ htmlcov/
 .pytest_cache/
 .scannerwork/
 compile_commands.json
+.sonar/
