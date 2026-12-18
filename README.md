@@ -2,6 +2,10 @@
 
 Aplicación web para asignar canales de un rango de frecuencia a operadores con programación por restricciones, a partir del trabajo de grado *Diseño e implementación de una aplicación prototipo para la gestión del espectro radioeléctrico usando programación por restricciones* (Universidad del Valle, 2012; [PDF](docs/trabajo-de-grado-2012.pdf)). Esta versión reescribe el prototipo de 2012 (Drupal, PHP, Mozart Oz y C++) en Django, MiniZinc y C++17, conservando el modelo, los formatos XML y las pantallas que define el documento.
 
+**Para probar el modelo sin instalar nada:** <https://cardel.github.io/gestionEspectro/>. La página resuelve las entradas de la tesis o una propia con MiniZinc en el navegador, y compara el costo con la cota inferior demostrada en Lean 4.
+
+[![Asignación de la entrada E2 en la página](docs/pagina.png)](https://cardel.github.io/gestionEspectro/)
+
 ## Qué hace
 
 - **Datos**: bandas, rangos, canales, servicios, operadores y la asignación actual por zona geográfica (nacional, división territorial, departamento, municipio), cargados del volcado de 2012. El administrador del espectro los edita desde la administración.
@@ -19,6 +23,8 @@ solver/             modelo MiniZinc: asignacion.mzn, satisfacer.mzn, optimizar.m
   correr_instancias.py   corre todas las instancias y escribe docs/resultados.md
 genetico/           algoritmo genético en C++17 con Makefile
 datos/              volcado de PostgreSQL de 2012 y diagramas de la base
+web/                página que resuelve el modelo en el navegador
+scripts/            armar-pagina.sh
 tests/              pytest
 docker/, Dockerfile, docker-compose.yml
 legacy/             el prototipo de 2012 (PHP, Oz, C++), sin credenciales
@@ -57,7 +63,7 @@ Requiere MiniZinc 2.10 o posterior en el `PATH`.
 ## Pruebas
 
 ```bash
-.venv/bin/python -m pytest            # 196 pruebas, cobertura en coverage.xml
+.venv/bin/python -m pytest            # cobertura en coverage.xml
 .venv/bin/python -m pytest -m lento   # entradas de 480 canales de la tesis
 python solver/correr_instancias.py    # tabla de resultados por instancia y solver
 (cd verificacion/lean/cota-banda-vacia && lake build && bash scripts/auditar.sh)  # demostraciones en Lean
@@ -86,6 +92,16 @@ La tesis define el modelo; donde el código de 2012 hacía otra cosa, esta versi
 - Genético: aptitud $10000 \cdot T \cdot C \cdot NRe + Cost_T$ (7.1) y selección por ruleta después del corte, en lugar de la aptitud y la selección del código.
 
 Además se corrigieron errores del código que el documento no menciona: el genético indexaba el cromosoma con `(i+1)*j`, no contaba el último tramo libre, desplazaba los genes del segundo hijo del cruce y rotulaba al revés dos costos en la salida; la web pasaba cruzados dos pesos al genético; el PHP intercambiaba separación y número de canales al crear un rango, concatenaba SQL con datos del formulario, borraba archivos con rutas armadas desde la petición y guardaba la clave de la base en el repositorio. La lista completa está en [docs/modelo-genetico.md](docs/modelo-genetico.md) y [docs/validacion.md](docs/validacion.md).
+
+## Página
+
+`scripts/armar-pagina.sh` reúne en `build/pagina` la carpeta `web/`, el modelo de `solver/` sin cambios y MiniZinc para navegador, que baja de npm en una versión fija y comprueba con su suma SHA-512. `.github/workflows/pages.yml` la publica cuando pasan las pruebas en `main`. Para verla en local:
+
+```bash
+scripts/armar-pagina.sh && python3 -m http.server -d build/pagina
+```
+
+Usa Gecode con un límite de 5 a 60 s. Ofrece entradas de hasta 480 canales y 10 operadores; E12 (20 operadores) no está porque tarda 24 s en dar la primera asignación. `tests/test_pagina.py` comprueba que la lectura de los `.dzn`, los costos y la cota den lo mismo que en la aplicación, y necesita Node.
 
 ## Documentación
 

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión del espectro: asignar canales en el navegador</title>
+<meta name="description" content="Reparte los canales de una banda de radio entre operadores con programación por restricciones. MiniZinc corre en el navegador.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='5' height='16' fill='%230072B2'/><rect x='6' width='4' height='16' fill='%23009E73'/><rect x='13' width='3' height='16' fill='%236A3D9A'/></svg>">
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="pagina.js"></script>
+</head>
+<body>
+<header>
+  <h1>Repartir una banda de radio</h1>
+  <p>Varios operadores piden canales en la misma banda. El modelo busca una asignación que respete el tope y la separación entre ellos, y que deje libre el bloque más grande posible. <a href="https://www.minizinc.org/">MiniZinc</a> lo resuelve en tu navegador, sin servidor.</p>
+</header>
+<main>
+<form id="formulario" novalidate>
+  <div class="fila">
+    <label>Entrada<select id="ejemplo"></select></label>
+    <label>Tiempo máximo<select id="limite"><option value="5">5 s</option><option value="10" selected>10 s</option><option value="30">30 s</option><option value="60">60 s</option></select></label>
+    <button id="resolver" type="submit">Asignar canales</button>
+  </div>
+  <details>
+    <summary>Cambiar la instancia</summary>
+    <div class="fila">
+      <label class="largo">Canales que pide cada operador<input id="solicitudes" inputmode="text" autocomplete="off"></label>
+      <label>Canales de la banda<input id="canales" type="number" min="2" max="480"></label>
+      <label>Separación<input id="separacion" type="number" min="0" max="10"></label>
+      <label>Tope por operador<input id="tope" type="number" min="1" max="480"></label>
+      <label>Operadores por canal<input id="porCanal" type="number" min="1" max="5"></label>
+      <label class="largo">Canales reservados<input id="reservados" placeholder="3, 10-15" autocomplete="off"></label>
+      <label>Peso de los bloques<input id="peso1" type="number" min="0" max="100"></label>
+      <label>Peso del bloque libre<input id="peso2" type="number" min="0" max="100"></label>
+      <label>Peso de los perdidos<input id="peso3" type="number" min="0" max="100"></label>
+      <label class="marca"><input id="sinSeparacion" type="checkbox"> Sin separación</label>
+      <label class="marca"><input id="sinTope" type="checkbox"> Sin tope</label>
+    </div>
+  </details>
+</form>
+<p id="estado" role="status"></p>
+
+<section class="panel">
+  <h2>La banda</h2>
+  <p class="sub" id="resumen"></p>
+  <div id="banda" role="img"></div>
+  <ul class="clave">
+    <li><i class="mayor"></i>Mayor bloque libre</li>
+    <li><i class="guarda"></i>Perdido por separación</li>
+    <li><i class="libre"></i>Otro canal libre</li>
+    <li><i class="reservado"></i>Reservado</li>
+  </ul>
+</section>
+
+<div class="cuadro">
+  <section class="panel">
+    <h2>Operadores</h2>
+    <table class="izquierda"><thead><tr><th>Operador</th><th>Pide</th><th>Canales asignados</th></tr></thead><tbody id="operadores"></tbody></table>
+  </section>
+  <section class="panel">
+    <h2>Costo</h2>
+    <table><thead><tr><th>Componente</th><th>Valor</th><th>Peso</th><th>Aporta</th></tr></thead><tbody id="costos"></tbody></table>
+    <p class="sub" id="cota"></p>
+    <button id="optima" type="button" hidden></button>
+  </section>
+</div>
+
+<section class="texto">
+  <h2>Qué se optimiza</h2>
+  <p>Un operador con canales contiguos cuesta menos que uno repartido en varios bloques. También cuestan los canales que quedan fuera del mayor bloque libre y los que se pierden al separar operadores. La suma ponderada de los tres es el costo total, y menos es mejor.</p>
+  <p>Cuando los pedidos no caben, se relaja una restricción: se quita el tope o la separación, o se deja que dos operadores compartan canal. La entrada F1 muestra el caso.</p>
+  <h2>De dónde sale</h2>
+  <p>El modelo es el del trabajo de grado de Carlos Andrés Delgado Saavedra, <cite>Diseño e implementación de una aplicación prototipo para la gestión del espectro radioeléctrico usando programación por restricciones</cite> (Universidad del Valle, 2012), reescrito en MiniZinc. Las entradas E y F son las de su capítulo 9. La aplicación completa, con base de datos y algoritmo genético, se instala con Docker desde el repositorio.</p>
+</section>
+</main>
+<footer><a href="https://github.com/cardel/gestionEspectro">Código en GitHub</a> · <a href="https://doi.org/10.4067/S0718-33052015000400005">Artículo</a> · <a href="https://cardel.github.io/proyectos.html">Más proyectos</a> · <a href="minizinc/LICENSE">Licencia de MiniZinc (MPL 2.0)</a></footer>
+</body>
+</html>

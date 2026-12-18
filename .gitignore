@@ -28,3 +28,6 @@ htmlcov/
 .scannerwork/
 compile_commands.json
 .sonar/
+
+# Página armada
+build/
