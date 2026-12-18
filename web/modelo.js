@@ -79,7 +79,7 @@ export function costos(i, x) {
 export function cota(i) {
   const n = i.ops.length, k = suma(i.ops.map((o) => o.req));
   const aplica = n >= 2 && i.ops.every((o) => o.pide && !o.presente && o.req >= 1) && i.sep === 1 && i.R === 1
-    && !i.sinSep && !i.sinTope && i.motor === 2 && i.pesos.every((p) => p === 33)
+    && !i.sinSep && !i.sinTope && i.pesos.every((p) => p === 33)
     && !suma([...i.cp, ...i.ci, ...i.cr]) && i.C >= k + n;
   return aplica ? 33 * (k + 3 * n - 2) : null;
 }
