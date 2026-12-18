@@ -16,6 +16,9 @@ Actualizado el 18 de diciembre de 2026.
 - Página en <https://cardel.github.io/gestionEspectro/> (`web/`): el modelo con
   MiniZinc en el navegador. La publica `pages.yml` cuando pasan las pruebas;
   `tests/test_pagina.py` la compara con los servicios de la app.
+- Demostración en <https://espectro-demo-818127856033.us-central1.run.app>
+  (Cloud Run), enlazada desde el portal. La despliega
+  `scripts/desplegar-demo.sh <proyecto>`.
 - 17 soluciones de ejemplo del capítulo 9 de la tesis, cargadas al primer
   arranque (`cargar_ejemplos`; `--rehacer` las recalcula).
 - Lean: cota inferior de banda vacía demostrada con la hipótesis
@@ -26,8 +29,6 @@ Actualizado el 18 de diciembre de 2026.
 - Carlos: leer `verificacion/lean/cota-banda-vacia/Statement.lean` junto al
   capítulo 4 de la tesis y `solver/asignacion.mzn`. Es lo único que Lean no
   comprueba.
-- Carlos: visto bueno para enlazar la demostración desde el portal. La
-  despliega `scripts/desplegar-demo.sh <proyecto>` (18 de diciembre).
 - Carlos: cambiar la contraseña de base de datos que el archivo
   `php/conexionBD.php` dejó en la historia de git, donde se haya usado.
 
