@@ -43,7 +43,8 @@ CMD ["gunicorn", "espectro.wsgi:application", "--bind", "0.0.0.0:8000", "--worke
 # Demostración pública (docker build --target demo): SQLite con los datos y los ejemplos ya calculados.
 FROM app AS demo
 ENV DEMO=1 DB_ENGINE=sqlite DB_NAME=/srv/app/demo.sqlite3 \
-    MAX_TIEMPO_MS=10000 MAX_ITERACIONES=2 MAX_EJECUCIONES=1 MAX_CELDAS=5000
+    MAX_TIEMPO_MS=10000 MAX_ITERACIONES=2 MAX_EJECUCIONES=1 MAX_CELDAS=5000 \
+    MAX_PETICIONES_MIN=300 MAX_ENVIOS_MIN=20 MAX_CALCULOS=2
 RUN export DJANGO_SECRET_KEY=solo-para-construir \
     && python manage.py migrate --noinput --verbosity 0 \
     && python manage.py crear_roles \

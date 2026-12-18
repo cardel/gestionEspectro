@@ -46,6 +46,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "gestion.limites.LimiteDePeticiones",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -126,6 +127,10 @@ LOGOUT_REDIRECT_URL = "gestion:inicio"
 SESSION_COOKIE_SECURE = _bool("DJANGO_SECURE_COOKIES")
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
 SECURE_CONTENT_TYPE_NOSNIFF = True
+if DEMO:
+    # Cloud Run termina el HTTPS y avisa con esta cabecera.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_HSTS_SECONDS = 31_536_000
 X_FRAME_OPTIONS = "DENY"
 
 DATOS_DUMP = Path(os.environ.get("DATOS_DUMP", RAIZ_REPO / "datos" / "dump.sql"))
@@ -135,6 +140,10 @@ MAX_TIEMPO_MS = _entero("MAX_TIEMPO_MS", 600_000)
 MAX_EJECUCIONES = _entero("MAX_EJECUCIONES", 20)
 # Operadores por canales de una entrada nueva; 0 es sin límite.
 MAX_CELDAS = _entero("MAX_CELDAS", 0)
+# Por dirección y minuto, y cálculos a la vez en todo el servidor; 0 es sin límite.
+MAX_PETICIONES_MIN = _entero("MAX_PETICIONES_MIN", 0)
+MAX_ENVIOS_MIN = _entero("MAX_ENVIOS_MIN", 0)
+MAX_CALCULOS = _entero("MAX_CALCULOS", 0)
 TAMANO_MAXIMO_XML = 5 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = TAMANO_MAXIMO_XML
 

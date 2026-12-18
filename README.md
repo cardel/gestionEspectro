@@ -113,6 +113,9 @@ Usa Gecode con un límite de 5 a 60 s. Ofrece entradas de hasta 480 canales y 10
 | `MAX_ITERACIONES` por petición | 2 | 6 |
 | `MAX_EJECUCIONES` del genético | 1 | 20 |
 | `MAX_CELDAS`, operadores por canales de una entrada nueva | 5.000 | sin límite |
+| `MAX_PETICIONES_MIN`, peticiones por dirección y minuto | 300 | sin límite |
+| `MAX_ENVIOS_MIN`, formularios por dirección y minuto | 20 | sin límite |
+| `MAX_CALCULOS`, cálculos a la vez en todo el servidor | 2 | sin límite |
 
 `scripts/desplegar-demo.sh <proyecto>` la publica con una instancia como máximo, ninguna en reposo, 1 CPU, 1 GB y 60 s por petición. El máximo de instancias limita la velocidad del gasto. El total lo limita un presupuesto con tope de gasto (*spend cap*) para Cloud Run, que se crea en la consola antes del primer despliegue.
 
