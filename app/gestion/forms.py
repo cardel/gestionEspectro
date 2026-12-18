@@ -107,7 +107,7 @@ class EntradaUsuarioField(forms.ModelChoiceField):
 class ParametrosComunesForm(Estilo, forms.Form):
     entrada = EntradaUsuarioField(EntradaXML.objects.none(), label="Entrada XML")
     nombre = forms.CharField(max_length=120, label="Nombre de la salida")
-    tiempo_ms = forms.IntegerField(label="Tiempo máximo (ms)", min_value=1, max_value=600_000, initial=2000)
+    tiempo_ms = forms.IntegerField(label="Tiempo máximo (ms)", min_value=1, max_value=settings.MAX_TIEMPO_MS, initial=2000)
     soluciones = forms.IntegerField(label="Número máximo de soluciones", min_value=1, max_value=1000, initial=10)
     peso_bloques = forms.IntegerField(label="Peso número de bloques (pnb)", min_value=0, max_value=100, initial=33)
     peso_bloque_libre = forms.IntegerField(label="Peso mayor bloque libre (psm)", min_value=0, max_value=100, initial=34)
@@ -144,7 +144,7 @@ IteracionesFormSet = forms.formset_factory(
 
 
 class GeneticoForm(ParametrosComunesForm):
-    ejecuciones = forms.IntegerField(label="Número de ejecuciones (n)", min_value=1, max_value=20, initial=1)
+    ejecuciones = forms.IntegerField(label="Número de ejecuciones (n)", min_value=1, max_value=settings.MAX_EJECUCIONES, initial=1)
     poblacion = forms.IntegerField(label="Población inicial (p)", min_value=2, max_value=1000, initial=30)
     cruce = forms.IntegerField(label="Probabilidad de cruce (ec, %)", min_value=0, max_value=100, initial=90)
     mutacion = forms.IntegerField(label="Probabilidad de mutación (em, %)", min_value=0, max_value=100, initial=2)

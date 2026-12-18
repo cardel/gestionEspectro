@@ -24,7 +24,7 @@ solver/             modelo MiniZinc: asignacion.mzn, satisfacer.mzn, optimizar.m
 genetico/           algoritmo genético en C++17 con Makefile
 datos/              volcado de PostgreSQL de 2012 y diagramas de la base
 web/                página que resuelve el modelo en el navegador
-scripts/            armar-pagina.sh
+scripts/            armar-pagina.sh, desplegar-demo.sh
 tests/              pytest
 docker/, Dockerfile, docker-compose.yml
 legacy/             el prototipo de 2012 (PHP, Oz, C++), sin credenciales
@@ -102,6 +102,19 @@ scripts/armar-pagina.sh && python3 -m http.server -d build/pagina
 ```
 
 Usa Gecode con un límite de 5 a 60 s. Ofrece entradas de hasta 480 canales y 10 operadores; E12 (20 operadores) no está porque tarda 24 s en dar la primera asignación. `tests/test_pagina.py` comprueba que la lectura de los `.dzn`, los costos y la cota den lo mismo que en la aplicación, y necesita Node.
+
+## Demostración en Cloud Run
+
+`docker build --target demo .` arma una imagen con SQLite, los datos de 2012 y los ejemplos ya resueltos. Cada visitante entra con un usuario propio, sin contraseña ni permisos, y lo que guarda se pierde cuando la instancia se apaga. La imagen fija estos límites, que se cambian por variables de entorno:
+
+| Variable | Demostración | Aplicación normal |
+|---|---|---|
+| `MAX_TIEMPO_MS`, tiempo por corrida | 10.000 | 600.000 |
+| `MAX_ITERACIONES` por petición | 2 | 6 |
+| `MAX_EJECUCIONES` del genético | 1 | 20 |
+| `MAX_CELDAS`, operadores por canales de una entrada nueva | 5.000 | sin límite |
+
+`scripts/desplegar-demo.sh <proyecto>` la publica con una instancia como máximo, ninguna en reposo, 1 CPU, 1 GB y 60 s por petición. El máximo de instancias limita la velocidad del gasto. El total lo limita un presupuesto con tope de gasto (*spend cap*) para Cloud Run, que se crea en la consola antes del primer despliegue.
 
 ## Documentación
 

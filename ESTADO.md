@@ -26,9 +26,9 @@ Actualizado el 18 de diciembre de 2026.
 - Carlos: leer `verificacion/lean/cota-banda-vacia/Statement.lean` junto al
   capítulo 4 de la tesis y `solver/asignacion.mzn`. Es lo único que Lean no
   comprueba.
-- Carlos: decidir si la app completa va a Cloud Run con tope de gasto de 5 USD.
-  Antes hay que acotar el tiempo del solver (hoy admite 10 horas) y dejar los
-  ejemplos calculados en la imagen. La página no depende de esto.
+- Carlos: crear el tope de gasto mensual para Cloud Run en el proyecto de la
+  demostración. Después se corre `scripts/desplegar-demo.sh <proyecto>`; la
+  imagen `demo` ya está probada con 1 CPU y 1 GB.
 - Carlos: cambiar la contraseña de base de datos que el archivo
   `php/conexionBD.php` dejó en la historia de git, donde se haya usado.
 

@@ -17,7 +17,13 @@ def _lista(nombre: str, defecto: str = "") -> list[str]:
     return [v.strip() for v in os.environ.get(nombre, defecto).split(",") if v.strip()]
 
 
+def _entero(nombre: str, defecto: int) -> int:
+    return int(os.environ.get(nombre, defecto))
+
+
 DEBUG = _bool("DJANGO_DEBUG")
+# Demostración pública: cualquiera entra como visitante y los límites de abajo se bajan por entorno.
+DEMO = _bool("DEMO")
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
     if not DEBUG:
@@ -63,6 +69,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "gestion.contexto.demo",
             ],
         },
     },
@@ -112,7 +119,7 @@ STORAGES = {
     },
 }
 
-LOGIN_URL = "login"
+LOGIN_URL = "gestion:inicio" if DEMO else "login"
 LOGIN_REDIRECT_URL = "gestion:inicio"
 LOGOUT_REDIRECT_URL = "gestion:inicio"
 
@@ -123,7 +130,11 @@ X_FRAME_OPTIONS = "DENY"
 
 DATOS_DUMP = Path(os.environ.get("DATOS_DUMP", RAIZ_REPO / "datos" / "dump.sql"))
 SOLVER_MINIZINC = os.environ.get("SOLVER_MINIZINC", "gecode")
-MAX_ITERACIONES = 6
+MAX_ITERACIONES = _entero("MAX_ITERACIONES", 6)
+MAX_TIEMPO_MS = _entero("MAX_TIEMPO_MS", 600_000)
+MAX_EJECUCIONES = _entero("MAX_EJECUCIONES", 20)
+# Operadores por canales de una entrada nueva; 0 es sin límite.
+MAX_CELDAS = _entero("MAX_CELDAS", 0)
 TAMANO_MAXIMO_XML = 5 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = TAMANO_MAXIMO_XML
 

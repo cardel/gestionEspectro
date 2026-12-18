@@ -44,7 +44,7 @@
         <span class="navbar-text me-3">{{ user.username }}</span>
         <button class="btn btn-outline-light btn-sm" type="submit">Salir</button>
       </form>
-      {% else %}
+      {% elif not demo %}
       <ul class="navbar-nav ms-auto"><li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Iniciar sesión</a></li></ul>
       {% endif %}
     </div>

@@ -7,7 +7,10 @@
   <p>El problema se resuelve con el modelo de programación por restricciones del trabajo de grado de 2012, ahora en MiniZinc,
   o con el algoritmo genético. Cada solución se evalúa con tres costos: número de bloques, diferencia entre el número de canales
   y el mayor bloque libre, y canales inutilizados por la separación.</p>
-  {% if not user.is_authenticated %}<a class="btn btn-primary" href="{% url 'login' %}">Iniciar sesión</a>{% endif %}
+  {% if not user.is_authenticated %}{% if demo %}
+  <form method="post" action="{% url 'gestion:entrar_demo' %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Entrar a la demostración</button></form>
+  <p class="text-secondary mt-2 mb-0">Lo que guarde se borra cuando el servidor se apaga por falta de uso.</p>
+  {% else %}<a class="btn btn-primary" href="{% url 'login' %}">Iniciar sesión</a>{% endif %}{% endif %}
 </div>
 {% if user.is_authenticated %}
 <div class="row g-3 mb-4">
@@ -37,7 +40,7 @@
     <h2 class="h5">2. Instancia</h2><p>Elija zona, rango de frecuencia y requerimientos de los operadores autorizados.</p>
     <a href="{% url 'gestion:generador' %}" class="card-link">Generador de entradas</a></div></div></div>
   <div class="col-md-6 col-lg-3"><div class="card h-100 tarjeta-paso"><div class="card-body">
-    <h2 class="h5">3. Ejecución</h2><p>Hasta seis iteraciones en paralelo con restricciones relajadas, o el genético.</p>
+    <h2 class="h5">3. Ejecución</h2><p>Hasta {{ max_iteraciones }} iteraciones en paralelo con restricciones relajadas, o el genético.</p>
     <a href="{% url 'gestion:restricciones' %}" class="card-link">Restricciones</a>
     <a href="{% url 'gestion:genetico' %}" class="card-link">Genético</a></div></div></div>
   <div class="col-md-6 col-lg-3"><div class="card h-100 tarjeta-paso"><div class="card-body">

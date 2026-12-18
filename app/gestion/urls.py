@@ -6,6 +6,7 @@ app_name = "gestion"
 
 urlpatterns = [
     path("", views.inicio, name="inicio"),
+    path("demo/", views.entrar_demo, name="entrar_demo"),
     path("consultas/", views.consultas, name="consultas"),
     path("generador/", views.generador, name="generador"),
     path("entradas/", views.entradas, name="entradas"),

@@ -1,15 +1,18 @@
 from __future__ import annotations
 
+import secrets
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.db import close_old_connections
 from django.db.models import Q
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -55,6 +58,23 @@ def inicio(request):
             "ejemplos": _tarjetas_ejemplos(request.user),
         }
     return render(request, "gestion/inicio.html", contexto)
+
+
+@require_POST
+def entrar_demo(request):
+    """Cada visitante recibe un usuario propio, sin contraseña ni permisos, para que no vea lo de otros."""
+    if not settings.DEMO:
+        raise Http404
+    if not request.user.is_authenticated:
+        usuario = User.objects.create_user(f"visitante-{secrets.token_hex(4)}")
+        login(request, usuario, backend="django.contrib.auth.backends.ModelBackend")
+    return redirect("gestion:inicio")
+
+
+def _comprobar_tamano(inst: Instancia) -> None:
+    celdas = inst.canales * len(inst.operadores)
+    if settings.MAX_CELDAS and celdas > settings.MAX_CELDAS:
+        raise ValueError(f"operadores por canales da {celdas} y aquí se admite hasta {settings.MAX_CELDAS}")
 
 
 def _filas_asignacion(asignaciones) -> list[dict]:
@@ -117,6 +137,7 @@ def generador(request):
         else:
             try:
                 inst = construccion.construir(datos["tipo_lugar"], datos["id_lugar"], rango, pedidos)
+                _comprobar_tamano(inst)
             except (construccion.ErrorConstruccion, ValueError) as exc:
                 messages.error(request, str(exc))
             else:
@@ -133,6 +154,7 @@ def entradas(request):
     if request.method == "POST" and form.is_valid():
         try:
             inst = xml_compat.leer_entrada(form.cleaned_data["archivo"].read())
+            _comprobar_tamano(inst)
         except (xml_compat.ErrorXML, ValueError) as exc:
             messages.error(request, f"No se pudo leer la entrada: {exc}")
         else:
