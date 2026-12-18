@@ -66,7 +66,7 @@ TOTAL = len(EJEMPLOS) + 1
 
 
 def _numeros(texto: str) -> list[int]:
-    return [int(v) for v in re.findall(r"-?\d+", re.sub(r"\d+\.\.\d+", "", texto))]
+    return [int(v) for v in re.findall(r"(?<![A-Za-z])-?\d+", re.sub(r"\d+\.\.\d+", "", texto))]
 
 
 def leer_dzn(ruta: Path) -> dict[str, str]:
