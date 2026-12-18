@@ -31,7 +31,8 @@ if ! gcloud iam service-accounts describe "$cuenta" --project "$proyecto" >/dev/
   gcloud iam service-accounts create "$servicio" --project "$proyecto" --display-name "Demostración del espectro, sin roles"
 fi
 
-docker build --target demo -t "$imagen" .
+# Sin procedencia la imagen es una sola pieza; con ella, la limpieza podría borrar una parte en uso.
+docker build --provenance=false --target demo -t "$imagen" .
 gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin "https://$region-docker.pkg.dev"
 docker push "$imagen"
 docker logout "https://$region-docker.pkg.dev"

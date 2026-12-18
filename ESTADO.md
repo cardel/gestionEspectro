@@ -6,9 +6,9 @@ Actualizado el 18 de diciembre de 2026.
 
 - `main`: versión nueva (Django, MiniZinc, genético C++ corregido, Docker,
   pruebas, SonarQube y Lean). `version-2012`: el código original intacto.
-- CI en verde en `16632c8`: `pruebas` (pytest, humo de Docker, Lean) y
+- CI en verde en `56cbd20`: `pruebas` (pytest, humo de Docker, Lean) y
   `sonarqube`.
-- 226 pruebas, cobertura del 96 %. SonarQube: 0 hallazgos, puerta OK.
+- 236 pruebas, cobertura del 96 %. SonarQube: 0 hallazgos, puerta OK.
 - Imagen en Docker Hub: `cardel87/gestion-espectro`, etiquetas por commit y
   `latest`.
 - Dependabot: las 3 alertas de `grunt` en `legacy/` se descartaron como no
@@ -26,9 +26,8 @@ Actualizado el 18 de diciembre de 2026.
 - Carlos: leer `verificacion/lean/cota-banda-vacia/Statement.lean` junto al
   capítulo 4 de la tesis y `solver/asignacion.mzn`. Es lo único que Lean no
   comprueba.
-- Carlos: crear el tope de gasto mensual para Cloud Run en el proyecto de la
-  demostración. Después se corre `scripts/desplegar-demo.sh <proyecto>`; la
-  imagen `demo` ya está probada con 1 CPU y 1 GB.
+- Carlos: visto bueno para enlazar la demostración desde el portal. La
+  despliega `scripts/desplegar-demo.sh <proyecto>` (18 de diciembre).
 - Carlos: cambiar la contraseña de base de datos que el archivo
   `php/conexionBD.php` dejó en la historia de git, donde se haya usado.
 
